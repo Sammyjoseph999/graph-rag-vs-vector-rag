@@ -1,0 +1,186 @@
+"""Benchmark questions: drafting from graph paths, answerability filters, and
+the sample set aside for a person to check.
+
+A question keeps the passages that support it. The filters here are rules
+that need no model; the model-based check (can the answer be given from the
+supporting passages alone?) uses `answer_check_prompt` and `same_answer`.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import random
+import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from .graph import Triple, normalise_entity
+
+DRAFT_PROMPT = """Write one question that can only be answered by combining all of
+the facts below, in order. The answer is the last entity: "{answer}".
+Do not name the linking entities ({bridges}) in the question; describe them
+through the facts instead. Use plain English. Keep the answer short.
+
+Facts:
+{facts}
+
+Passages the facts come from:
+{passages}
+
+Return JSON only: {{"question": "...", "answer": "..."}}
+"""
+
+ANSWER_CHECK_PROMPT = """Answer the question using only the passages. If they do not
+contain the answer, reply UNANSWERABLE. Give the answer only, in a few words.
+
+Passages:
+{passages}
+
+Question: {question}
+Answer:"""
+
+
+@dataclass
+class Question:
+    qid: str
+    question: str
+    answer: str
+    hops: int
+    supporting: list[str]          # passage ids, in path order
+    bridges: list[str] = field(default_factory=list)  # linking entities
+    path: list[list[str]] = field(default_factory=list)  # [head, relation, tail]
+    origin: str = "graph-path"
+    checks: dict = field(default_factory=dict)
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False)
+
+
+def draft_prompt(path: list[Triple], passages: dict[str, str]) -> str:
+    facts = "\n".join(f"{i + 1}. {t.head} | {t.relation} | {t.tail}" for i, t in enumerate(path))
+    texts = "\n\n".join(f"[{t.passage_id}]\n{passages[t.passage_id]}" for t in path)
+    return DRAFT_PROMPT.format(answer=path[-1].tail, bridges=", ".join(bridge_entities(path)) or "none",
+                               facts=facts, passages=texts)
+
+
+def bridge_entities(path: list[Triple]) -> list[str]:
+    """Entities that link one fact to the next, as written in the earlier fact."""
+    out = []
+    for a, b in zip(path, path[1:]):
+        later = {normalise_entity(b.head), normalise_entity(b.tail)}
+        out.extend(name for name in (a.head, a.tail) if normalise_entity(name) in later)
+    return out
+
+
+def parse_draft(reply: str) -> dict | None:
+    match = re.search(r"\{.*\}", reply, re.S)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    q, a = str(data.get("question", "")).strip(), str(data.get("answer", "")).strip()
+    if not q or not a:
+        return None
+    return {"question": q, "answer": a}
+
+
+def question_from_path(qid: str, path: list[Triple], draft: dict) -> Question:
+    return Question(
+        qid=qid, question=draft["question"], answer=draft["answer"], hops=len(path),
+        supporting=[t.passage_id for t in path], bridges=bridge_entities(path),
+        path=[[t.head, t.relation, t.tail] for t in path],
+    )
+
+
+def _norm(text: str) -> str:
+    """Lower case words and numbers; a full stop is kept only inside a number."""
+    text = re.sub(r"[^a-z0-9%.]+", " ", text.lower())
+    text = re.sub(r"(?<!\d)\.|\.(?!\d)", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _contains(haystack: str, needle: str) -> bool:
+    return f" {_norm(needle)} " in f" {_norm(haystack)} "
+
+
+def _stems(text: str) -> str:
+    return " ".join(w for w in (normalise_entity(w) for w in _norm(text).split()) if w)
+
+
+def _mentions(text: str, entity: str) -> bool:
+    """Like _contains, but "thrips" also matches "thrip"."""
+    stem = _stems(entity)
+    return bool(stem) and f" {stem} " in f" {_stems(text)} "
+
+
+def rule_checks(q: Question, passages: dict[str, str], max_answer_words: int = 12) -> dict:
+    """Checks that need no model. Each is True when the question passes."""
+    texts = [passages.get(pid) for pid in q.supporting]
+    checks = {
+        "passages_exist": all(t is not None for t in texts),
+        "answer_short": 0 < len(q.answer.split()) <= max_answer_words,
+        "answer_in_support": any(t and _contains(t, q.answer) for t in texts),
+        "answer_not_in_question": not _contains(q.question, q.answer),
+        "bridges_hidden": not any(_mentions(q.question, b) for b in q.bridges),
+        "is_question": q.question.rstrip().endswith("?"),
+    }
+    if q.hops > 1:
+        checks["distinct_passages"] = len(set(q.supporting)) == len(q.supporting)
+    return checks
+
+
+def answer_check_prompt(q: Question, passages: dict[str, str]) -> str:
+    texts = "\n\n".join(passages[pid] for pid in q.supporting)
+    return ANSWER_CHECK_PROMPT.format(passages=texts, question=q.question)
+
+
+def same_answer(gold: str, reply: str) -> bool:
+    """Loose match used by the answerability filter: one answer contains the
+    other once case, punctuation and leading articles are removed."""
+    g, r = normalise_entity(_norm(gold)), normalise_entity(_norm(reply))
+    if not g or not r or "unanswerable" in r:
+        return False
+    return f" {g} " in f" {r} " or f" {r} " in f" {g} "
+
+
+def keep(q: Question) -> bool:
+    return bool(q.checks) and all(q.checks.values())
+
+
+def review_sample(questions: list[Question], n: int = 30, seed: int = 0) -> list[Question]:
+    """A sample for a person to check, spread across hop counts in proportion
+    to how many questions each has (at least one per hop count present)."""
+    rng = random.Random(seed)
+    by_hops: dict[int, list[Question]] = {}
+    for q in questions:
+        by_hops.setdefault(q.hops, []).append(q)
+    total = len(questions)
+    if total <= n:
+        return list(questions)
+    quota = {h: max(1, round(n * len(qs) / total)) for h, qs in by_hops.items()}
+    while sum(quota.values()) > n:
+        biggest = max(quota, key=quota.get)
+        quota[biggest] -= 1
+    while sum(quota.values()) < n:
+        room = [h for h in quota if quota[h] < len(by_hops[h])]
+        quota[max(room, key=lambda h: len(by_hops[h]) - quota[h])] += 1
+    sample = []
+    for h in sorted(by_hops):
+        sample.extend(rng.sample(by_hops[h], quota[h]))
+    return sample
+
+
+REVIEW_FIELDS = ["qid", "hops", "question", "answer", "supporting",
+                 "correct (y/n)", "answerable from passages (y/n)", "comment"]
+
+
+def write_review_csv(sample: list[Question], path: Path) -> None:
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=REVIEW_FIELDS)
+        writer.writeheader()
+        for q in sample:
+            writer.writerow({"qid": q.qid, "hops": q.hops, "question": q.question,
+                             "answer": q.answer, "supporting": " ".join(q.supporting)})
