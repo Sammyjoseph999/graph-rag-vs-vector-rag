@@ -1,6 +1,7 @@
-from ragbench.graph import (Triple, build_graph, normalise_entity, parse_triples,
-                            sample_paths)
-from ragbench.questions import (Question, bridge_entities, draft_prompt, keep,
+from ragbench.graph import (Triple, build_graph, doc_of, is_good_answer, is_good_bridge, normalise_entity,
+                            parse_triples, sample_paths)
+from ragbench.questions import (Question, bridge_entities, draft_problem, draft_prompt, is_yes, keep,
+                                path_answer,
                                 parse_draft, question_from_path, review_sample,
                                 rule_checks, same_answer, write_review_csv)
 
@@ -22,6 +23,14 @@ def test_normalise_entity():
     assert normalise_entity("grass") == "grass"
     assert normalise_entity("virus") == "virus"
     assert normalise_entity("Maize") == "maize"
+    assert normalise_entity("sweet potatoes") == "sweet potato"
+
+
+def test_is_good_bridge():
+    assert is_good_bridge("negative indian ocean dipole")
+    assert not is_good_bridge("challenge")
+    assert not is_good_bridge("areas currently too cold for them")
+    assert not is_good_bridge("2015")
 
 
 def test_parse_triples_skips_bad_items():
@@ -30,6 +39,8 @@ def test_parse_triples_skips_bad_items():
     assert triples == [Triple("maize", "needs", "rain", "p#1")]
     assert parse_triples("no list here", "p") == []
     assert parse_triples("[not json", "p") == []
+    cut = '[["maize", "needs", "rain"], ["Striga", "attacks", "sorghum"], ["teff", "gro'
+    assert [t.tail for t in parse_triples(cut, "p")] == ["rain", "sorghum"]
 
 
 def test_sample_paths_use_distinct_passages_and_avoid_hubs():
@@ -42,7 +53,7 @@ def test_sample_paths_use_distinct_passages_and_avoid_hubs():
     assert paths
     for path in paths:
         assert len(path) == 3
-        assert len({t.passage_id for t in path}) == 3
+        assert len({doc_of(t.passage_id) for t in path}) == 3
         bridges = bridge_entities(path)
         assert "kenya" not in bridges
     assert len({frozenset(p) for p in paths}) == len(paths)
@@ -104,3 +115,34 @@ def test_review_sample_spreads_over_hop_counts(tmp_path):
     out = tmp_path / "review.csv"
     write_review_csv(sample, out)
     assert out.read_text().splitlines()[0].startswith("qid,hops,question,answer")
+
+
+def test_path_answer_is_the_far_end():
+    assert path_answer(PATH) == "negative Indian Ocean Dipole"
+    reversed_last = [Triple("South Sudan", "faces", "hunger", "a#0"),
+                     Triple("climate change", "results in", "hunger", "b#0")]
+    assert path_answer(reversed_last) == "climate change"
+    assert path_answer(PATH[:1]) == "thrips"
+
+
+def test_is_good_answer():
+    assert is_good_answer("CLR disease")
+    assert is_good_answer("2.3°C by 2050s")
+    assert not is_good_answer("an additional challenge")
+    assert not is_good_answer("their crops")
+    assert not is_good_answer("areas that have not seen it before in the region")
+
+
+def test_draft_problem_names_leaks():
+    q = question_from_path("q", PATH[:2], {"question": "What weather do thrips increase during?",
+                                           "answer": "long dry spells"})
+    assert "thrips" in draft_problem(q)
+    q.question = "The insects that spread maize lethal necrosis become more common during what weather?"
+    assert draft_problem(q) is None
+    q.question = "Do the insects that spread it like long dry spells?"
+    assert draft_problem(q) == "it contains its own answer"
+
+
+def test_is_yes():
+    assert is_yes(" yes.") and is_yes("YES")
+    assert not is_yes("No") and not is_yes("")

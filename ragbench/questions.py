@@ -15,12 +15,21 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .graph import Triple, normalise_entity
+from .graph import Triple, normalise_entity, path_answer  # noqa: F401  (path_answer re-exported)
 
-DRAFT_PROMPT = """Write one question that can only be answered by combining all of
-the facts below, in order. The answer is the last entity: "{answer}".
-Do not name the linking entities ({bridges}) in the question; describe them
-through the facts instead. Use plain English. Keep the answer short.
+DRAFT_PROMPT = """Write one quiz question from a chain of facts. The answer is "{answer}".
+The question must need every fact: start from what the first fact says, and
+never write the linking {link_word} ({bridges}). Instead, describe each linking
+thing by what an earlier fact says about it.
+
+Example
+Facts:
+1. maize lethal necrosis | is spread by | thrips
+2. thrips | increase during | long dry spells
+Bad: "What weather do thrips increase during?" (names the link, thrips)
+Good: "The insects that spread maize lethal necrosis become more common during
+what kind of weather?"
+Answer: long dry spells
 
 Facts:
 {facts}
@@ -30,6 +39,33 @@ Passages the facts come from:
 
 Return JSON only: {{"question": "...", "answer": "..."}}
 """
+
+REPAIR_PROMPT = """This quiz question breaks a rule: {problem}.
+Rewrite it so that it keeps the same answer ("{answer}") and still needs every
+fact below, but does not break the rule. Describe a linking thing by what an
+earlier fact says about it instead of naming it.
+
+Facts:
+{facts}
+
+Question: {question}
+
+Return JSON only: {{"question": "...", "answer": "{answer}"}}
+"""
+
+CLARITY_PROMPT = """Here is a quiz question and its answer.
+
+Question: {question}
+Answer: {answer}
+
+Reply YES only if all of these hold:
+- the question makes sense on its own, without seeing any document (it does not
+  say "the study", "the passage", "this period" or similar without saying which);
+- it has one specific answer, and the given answer is that answer, not a vague
+  phrase;
+- it is about farming, food, climate, weather, pests or diseases, land or the
+  environment.
+Otherwise reply NO. Reply with one word."""
 
 ANSWER_CHECK_PROMPT = """Answer the question using only the passages. If they do not
 contain the answer, reply UNANSWERABLE. Give the answer only, in a few words.
@@ -57,11 +93,32 @@ class Question:
         return json.dumps(asdict(self), ensure_ascii=False)
 
 
+def _facts(path: list[Triple]) -> str:
+    return "\n".join(f"{i + 1}. {t.head} | {t.relation} | {t.tail}" for i, t in enumerate(path))
+
+
 def draft_prompt(path: list[Triple], passages: dict[str, str]) -> str:
-    facts = "\n".join(f"{i + 1}. {t.head} | {t.relation} | {t.tail}" for i, t in enumerate(path))
     texts = "\n\n".join(f"[{t.passage_id}]\n{passages[t.passage_id]}" for t in path)
-    return DRAFT_PROMPT.format(answer=path[-1].tail, bridges=", ".join(bridge_entities(path)) or "none",
-                               facts=facts, passages=texts)
+    bridges = bridge_entities(path)
+    return DRAFT_PROMPT.format(answer=path_answer(path),
+                               link_word="things" if len(bridges) > 1 else "thing",
+                               bridges=", ".join(bridges) or "none",
+                               facts=_facts(path), passages=texts)
+
+
+def draft_problem(q: Question) -> str | None:
+    """What a draft gets wrong that a rewrite can fix, or None."""
+    leaked = [b for b in q.bridges if _mentions(q.question, b)]
+    if leaked:
+        return f'it names the linking thing "{leaked[0]}"'
+    if _contains(q.question, q.answer):
+        return "it contains its own answer"
+    return None
+
+
+def repair_prompt(q: Question, path: list[Triple], problem: str) -> str:
+    return REPAIR_PROMPT.format(problem=problem, answer=q.answer, facts=_facts(path),
+                                question=q.question)
 
 
 def bridge_entities(path: list[Triple]) -> list[str]:
@@ -130,6 +187,14 @@ def rule_checks(q: Question, passages: dict[str, str], max_answer_words: int = 1
     if q.hops > 1:
         checks["distinct_passages"] = len(set(q.supporting)) == len(q.supporting)
     return checks
+
+
+def clarity_prompt(q: Question) -> str:
+    return CLARITY_PROMPT.format(question=q.question, answer=q.answer)
+
+
+def is_yes(reply: str) -> bool:
+    return reply.strip().upper().startswith("YES")
 
 
 def answer_check_prompt(q: Question, passages: dict[str, str]) -> str:

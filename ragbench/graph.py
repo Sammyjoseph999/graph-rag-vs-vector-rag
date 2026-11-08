@@ -13,14 +13,28 @@ import networkx as nx
 
 TRIPLE_PROMPT = """Extract facts from the passage as (subject, relation, object) triples.
 Use short noun phrases for subject and object (crops, pests, diseases, hazards, places,
-practices, organisations, quantities). Use a short verb phrase for the relation.
-Only include facts stated in the passage. Return a JSON list like
+practices, organisations, quantities), copied word for word from the passage.
+Use a short verb phrase for the relation. Only include facts stated in the passage.
+Give at most 12 triples, the most specific facts first. Return a JSON list like
 [["maize", "is attacked by", "fall armyworm"], ...] and nothing else.
 
 Passage:
 {passage}
 """
 
+
+# The main prompt leads the model to skip passages that are not about crops or
+# hazards (history, genetics, names), returning []. Those passages are run once
+# more with this broader prompt.
+FALLBACK_PROMPT = """Every sentence in the passage below states at least one fact. Write each fact as a
+(subject, relation, object) triple, with subject and object copied word for word from
+the passage (people, places, dates, numbers, organisations, things) and a short verb
+phrase as the relation. Give at most 12 triples as a JSON list like
+[["maize genome", "contains", "32,540 genes"], ...] and nothing else.
+
+Passage:
+{passage}
+"""
 
 @dataclass(frozen=True)
 class Triple:
@@ -41,21 +55,32 @@ def normalise_entity(name: str) -> str:
     name = _ARTICLES.sub("", name).strip(" .,;:")
     words = name.split(" ")
     last = words[-1]
-    if len(last) > 4 and last.endswith("s") and not last.endswith(("ss", "us", "is")):
+    if len(last) > 5 and last.endswith("oes"):  # potatoes, tomatoes
+        words[-1] = last[:-2]
+    elif len(last) > 4 and last.endswith("s") and not last.endswith(("ss", "us", "is")):
         words[-1] = last[:-1]
     return " ".join(words)
 
 
+_ITEM = re.compile(r'\[\s*("(?:[^"\\]|\\.)*"\s*,\s*"(?:[^"\\]|\\.)*"\s*,\s*"(?:[^"\\]|\\.)*")\s*\]')
+
+
 def parse_triples(reply: str, passage_id: str) -> list[Triple]:
-    """Parse the model's JSON list of triples. Malformed items are skipped;
-    a reply with no JSON list gives no triples."""
+    """Parse the model's JSON list of triples. Malformed items are skipped.
+    If the reply was cut off mid-list, the complete items before the cut are
+    kept."""
     match = re.search(r"\[.*\]", reply, re.S)
-    if not match:
-        return []
     try:
-        items = json.loads(match.group(0))
+        items = json.loads(match.group(0)) if match else None
     except json.JSONDecodeError:
-        return []
+        items = None
+    if not isinstance(items, list):
+        items = []
+        for m in _ITEM.finditer(reply):
+            try:
+                items.append(json.loads(f"[{m.group(1)}]"))
+            except json.JSONDecodeError:
+                continue
     triples = []
     for item in items:
         if (isinstance(item, list) and len(item) == 3
@@ -76,16 +101,56 @@ def build_graph(triples: list[Triple]) -> nx.MultiDiGraph:
     return graph
 
 
+# Linking entities that are too vague to make a fair question.
+GENERIC = {
+    "it", "they", "this", "these", "those", "area", "region", "country", "people",
+    "challenge", "problem", "issue", "impact", "effect", "factor", "condition",
+    "contamination", "crop", "food crop", "plant", "farmer", "production", "yield",
+    "use", "study", "research", "report", "government", "population", "year",
+    "water", "food", "land", "soil", "climate", "temperature", "rainfall", "disease",
+    "pest", "species", "variety", "system", "practice", "method", "technique", "time",
+    "researcher", "scientist", "expert", "program", "programme", "project", "policy",
+    "organization", "organisation", "community", "household", "economy", "sector",
+}
+
+
+def is_good_bridge(name: str) -> bool:
+    """A linking entity should be a short, specific name: at most four words,
+    with letters, and not a generic word such as "challenges" or "food crops"."""
+    words = name.split()
+    return (0 < len(words) <= 4 and any(c.isalpha() for c in name)
+            and name not in GENERIC)
+
+
+_VAGUE_START = re.compile(r"^(an? |the )?(additional|other|some|more|many|several|its|their|his|her|this|that|such)\b")
+
+
+def is_good_answer(name: str) -> bool:
+    """An answer should be a specific thing: at most five words, not generic,
+    and not a vague phrase such as "an additional challenge"."""
+    norm = normalise_entity(name)
+    words = norm.split()
+    return (0 < len(words) <= 5 and any(c.isalnum() for c in norm)
+            and norm not in GENERIC and not _VAGUE_START.match(name.strip().lower()))
+
+
+def doc_of(passage_id: str) -> str:
+    return passage_id.split("#", 1)[0]
+
+
 def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
                  max_degree: int = 40, tries_per_path: int = 50) -> list[list[Triple]]:
     """Sample up to n chains of `hops` linked facts, a -> b -> c ...
 
-    Each fact in a chain comes from a different passage, so answering needs
-    every passage. Hubs (degree above max_degree, e.g. "Kenya") are not used
-    as the linking entities, since questions bridged by them are vague. Edges
-    are followed in either direction. No two chains share all their facts."""
+    Each fact in a chain comes from a different document, so answering needs
+    passages from more than one article. The linking entities must be
+    specific (see is_good_bridge), the subject of at least one fact (subjects
+    are nearly always real things, objects often are not), and not hubs (degree
+    above max_degree, e.g. "Kenya"), since questions bridged by them are vague.
+    Edges are followed in either direction. No two chains share all their facts."""
     rng = random.Random(seed)
     undirected = graph.to_undirected(as_view=True)
+    subjects = {v for v in graph.nodes if graph.out_degree(v) > 0}
     starts = [v for v in graph.nodes if 0 < undirected.degree(v) <= max_degree]
     found: list[list[Triple]] = []
     seen: set[frozenset] = set()
@@ -100,10 +165,11 @@ def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
         for step in range(hops):
             edges = [(node, nb, data) for nb in undirected.neighbors(node) if nb not in visited
                      for data in _edge_data(graph, node, nb)]
-            if step < hops - 1:  # the next node is a bridge: no hubs
-                edges = [e for e in edges if undirected.degree(e[1]) <= max_degree]
-            used = {t.passage_id for t in path}
-            edges = [e for e in edges if e[2]["passage_id"] not in used]
+            if step < hops - 1:  # the next node is a bridge: specific, no hubs
+                edges = [e for e in edges if undirected.degree(e[1]) <= max_degree
+                         and is_good_bridge(e[1]) and e[1] in subjects]
+            used = {doc_of(t.passage_id) for t in path}
+            edges = [e for e in edges if doc_of(e[2]["passage_id"]) not in used]
             if not edges:
                 break
             _, nxt, data = rng.choice(edges)
@@ -111,7 +177,7 @@ def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
             visited.add(nxt)
             node = nxt
         key = frozenset(path)
-        if len(path) == hops and key not in seen:
+        if len(path) == hops and key not in seen and is_good_answer(path_answer(path)):
             seen.add(key)
             found.append(path)
     return found
@@ -124,3 +190,14 @@ def _edge_data(graph: nx.MultiDiGraph, a: str, b: str) -> list[dict]:
     if graph.has_edge(b, a):
         out.extend(graph.get_edge_data(b, a).values())
     return out
+
+
+def path_answer(path: list[Triple]) -> str:
+    """The far end of the chain: the entity of the last fact that does not link
+    back to the fact before it. Facts can be followed against their direction,
+    so this is not always the last fact's object."""
+    last = path[-1]
+    if len(path) == 1:
+        return last.tail
+    before = {normalise_entity(path[-2].head), normalise_entity(path[-2].tail)}
+    return last.head if normalise_entity(last.tail) in before else last.tail
