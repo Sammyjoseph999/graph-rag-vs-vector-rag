@@ -12,30 +12,40 @@ Some questions need two or three facts that sit in different documents. One exam
 
 | Step | What | Status |
 |---|---|---|
-| Corpus | 91 openly licensed documents: 69 Wikipedia articles and 22 CGSpace reports, pinned to exact versions | Source list done; download not run yet |
+| Corpus | 69 Wikipedia articles pinned to exact revisions, split into 1,690 passages | Done |
 | Questions | About 150 questions with gold answers and supporting passages, about 100 needing two or three linked facts. Drafted from paths in a knowledge graph, then filtered for answerability. 30 set aside for a person to check | Code and tests done |
 | Systems | The same answering model behind (1) vector search with a reranker, (2) a knowledge graph, (3) a retrieve, grade and rewrite agent | Not started |
 | Evaluation | Accuracy on single- and multi-step questions, recall of supporting facts, latency and cost. An LLM judge checked against hand labels | Not started |
 
 ## Data
 
-The full list is in [data/sources.csv](data/sources.csv), with the Wikipedia revision ID or CGSpace file ID for each document, so the corpus can be rebuilt exactly.
+The corpus is 69 English Wikipedia articles, listed in [data/sources.csv](data/sources.csv) with the revision ID of each, so it can be rebuilt exactly. The articles cover:
 
-| Source | Documents | Licence | Size |
-|---|---|---|---|
-| [Wikipedia](https://en.wikipedia.org/): crops, pests and diseases, hazards and climate drivers, country agriculture and climate-change articles, adaptation practices | 69 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 3.2 MB of wikitext |
-| [CGSpace](https://cgspace.cgiar.org/): the 14 Kenya County Climate Risk Profiles of 2021, plus 8 reports on climate risk, climate security, crop insurance and climate-smart maize in East Africa | 22 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 65 MB of PDFs |
+- crops grown in East Africa
+- their pests and diseases
+- droughts, floods and the climate drivers behind them (the Indian Ocean Dipole, El Niño)
+- agriculture and climate change in each country
+- adaptation practices
 
-Only documents whose catalogue record gives one of these two licences are listed. Older county profiles (2016 and 2018) have no licence in their record, so they were left out. When each PDF is fetched, its own text is checked for the CC BY 4.0 statement, and a PDF without it is set aside.
+Licence: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The questions and the passages quoted with them are shared under the same licence, as it requires.
 
-The documents are not stored in this repository. `scripts/fetch_corpus.py` downloads them into `data/raw/` and `data/text/`, which git ignores. Questions and passages quoted from Wikipedia are shared under CC BY-SA 4.0, as that licence requires.
+**Reports from CGSpace were planned but left out.** 22 reports, including the 14 Kenya County Climate Risk Profiles of 2021, are listed as CC BY 4.0 in the CGSpace catalogue. When the PDFs were checked:
+
+- 2 said CC BY-NC 4.0 (non-commercial) in their own text.
+- 19 stated no licence at all.
+- 1 was scanned images with no text.
+
+Because the catalogue tag was wrong for two of the three PDFs that stated a licence, it was not trusted for the rest. The list and the finding for each are in [data/excluded_sources.csv](data/excluded_sources.csv). FAO reports were not used either: the ones found are CC BY-NC-SA 3.0 IGO.
+
+As a result, the corpus is general encyclopaedia text rather than local technical reports. County-level facts, such as which crops a Kenyan county grows and what threatens them, are missing.
+
+The articles are not stored in this repository. `scripts/fetch_corpus.py` downloads them into `data/text/`, which git ignores.
 
 ## Running it
 
 ```bash
 pip install -r requirements.txt
-python scripts/pin_sources.py     # optional: re-pin versions (catalogue metadata only)
-python scripts/fetch_corpus.py    # download the 91 documents (about 68 MB)
+python scripts/fetch_corpus.py    # download the 69 articles
 pytest -q
 ```
 
@@ -43,12 +53,12 @@ pytest -q
 
 | File | What it does |
 |---|---|
-| `ragbench/sources.py` | Loads the source list and rejects any licence other than CC BY or CC BY-SA 4.0 |
-| `ragbench/fetch.py` | Fetches the pinned Wikipedia revision or CGSpace PDF, with retries |
-| `ragbench/text.py` | Article HTML and PDF pages to clean text; text to passages with character offsets |
+| `ragbench/sources.py` | Loads the source list and rejects any licence other than CC BY-SA 4.0 |
+| `ragbench/fetch.py` | Fetches each pinned revision, with retries that respect rate limits |
+| `ragbench/text.py` | Article HTML to clean text, and text to passages with character offsets |
 | `ragbench/graph.py` | Triple extraction prompt and parser, entity names, the graph, and sampling of 2- and 3-step paths |
 | `ragbench/questions.py` | Question drafting prompt, answerability checks and the review sample |
 
 ## License
 
-Code: MIT, see [LICENSE](LICENSE). Documents and text taken from them keep their own licences, listed above.
+Code: MIT, see [LICENSE](LICENSE). The questions and quoted passages: CC BY-SA 4.0, from Wikipedia.

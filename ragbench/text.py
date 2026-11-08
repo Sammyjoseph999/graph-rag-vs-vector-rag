@@ -1,8 +1,8 @@
-"""Turn fetched documents into clean text, then into passages.
+"""Turn fetched articles into clean text, then into passages.
 
-Wikipedia articles arrive as rendered HTML for one pinned revision; CGSpace
-documents arrive as PDFs. Both become plain text with section headings kept
-on their own lines as "## Heading", so passages can carry their section.
+Articles arrive as rendered HTML for one pinned revision. They become plain
+text with section headings kept on their own lines as "## Heading", so
+passages can carry their section.
 """
 
 from __future__ import annotations
@@ -68,48 +68,6 @@ def _squash(text: str) -> str:
     text = re.sub(r"\s+([,.;:)])", r"\1", text)
     text = re.sub(r"\(\s+", "(", text)
     return re.sub(r"\s+", " ", text).strip()
-
-
-def clean_pdf_pages(pages: list[str]) -> str:
-    """Join PDF page texts: drop repeated headers and footers, page numbers
-    and hyphenation at line ends, and rejoin wrapped lines into paragraphs."""
-    split = [[ln.strip() for ln in p.splitlines()] for p in pages]
-    counts: dict[str, int] = {}
-    for page in split:
-        lines = [ln for ln in page if ln]
-        for ln in set(lines[:2] + lines[-2:]):  # headers and footers sit at the edges
-            counts[ln] = counts.get(ln, 0) + 1
-    repeated = {ln for ln, n in counts.items() if len(split) >= 4 and n >= len(split) / 2}
-
-    paragraphs: list[str] = []
-    current = ""
-    for page in split:
-        for ln in page:
-            if not ln or ln in repeated or re.fullmatch(r"\d{1,3}", ln):
-                if current:
-                    paragraphs.append(current)
-                    current = ""
-                continue
-            if current.endswith("-") and ln[:1].islower():
-                current = current[:-1] + ln
-            elif current:
-                current = f"{current} {ln}"
-            else:
-                current = ln
-    if current:
-        paragraphs.append(current)
-    return "\n".join(_squash(p) for p in paragraphs if len(p) >= 3) + "\n"
-
-
-def mentions_cc_licence(text: str, code: str) -> bool:
-    """True if the document text itself states the Creative Commons licence,
-    e.g. code="by" for CC BY 4.0."""
-    flat = re.sub(r"\s+", " ", text.lower())
-    if f"creativecommons.org/licenses/{code}/4.0" in flat.replace(" ", ""):
-        return True
-    names = {"by": ["cc by 4.0", "cc-by 4.0", "cc-by-4.0",
-                    "creative commons attribution 4.0"]}
-    return any(name in flat for name in names.get(code, []))
 
 
 @dataclass(frozen=True)

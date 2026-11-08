@@ -1,31 +1,26 @@
-"""Fetch the pinned documents in data/sources.csv and store their text.
+"""Fetch the pinned articles in data/sources.csv and store their text.
 
-Wikipedia: the rendered HTML of the pinned revision (not the live article).
-CGSpace: the PDF file recorded in the list. A PDF whose own text does not
-state CC BY 4.0 is set aside rather than used.
+Each article is fetched as the rendered HTML of its pinned revision, not the
+live article, so the corpus can be rebuilt exactly.
 """
 
 from __future__ import annotations
 
 import time
-from io import BytesIO
 from pathlib import Path
 
 import requests
-from pypdf import PdfReader
 
-from .sources import HEADERS, RAW_DIR, TEXT_DIR, Source
-from .text import clean_pdf_pages, mentions_cc_licence, wikipedia_html_to_text
+from .sources import HEADERS, TEXT_DIR, Source
+from .text import wikipedia_html_to_text
 
 WIKI_API = "https://en.wikipedia.org/w/api.php"
-CGSPACE_API = "https://cgspace.cgiar.org/server/api"
 
 
-class LicenceNotFound(Exception):
-    """The document text does not state the licence its catalogue record gives."""
-
-
-def _get(session: requests.Session, url: str, retries: int = 4, **kwargs) -> requests.Response:
+def _get(session: requests.Session, url: str, retries: int = 6, **kwargs) -> requests.Response:
+    """GET with retries on connection errors, 5xx and 429. A 429's Retry-After
+    is honoured; otherwise waits 5, 10, 20 ... seconds."""
+    resp = None
     for attempt in range(retries):
         try:
             resp = session.get(url, timeout=120, **kwargs)
@@ -35,7 +30,11 @@ def _get(session: requests.Session, url: str, retries: int = 4, **kwargs) -> req
         except (requests.ConnectionError, requests.Timeout):
             if attempt == retries - 1:
                 raise
-        time.sleep(2 ** attempt)
+        wait = 5 * 2 ** attempt
+        retry_after = resp.headers.get("Retry-After") if resp is not None else None
+        if retry_after and retry_after.isdigit():
+            wait = max(wait, int(retry_after))
+        time.sleep(min(wait, 300))
     resp.raise_for_status()
     return resp
 
@@ -45,20 +44,6 @@ def wikipedia_text(session: requests.Session, source: Source) -> str:
               "format": "json", "formatversion": 2}
     html = _get(session, WIKI_API, params=params).json()["parse"]["text"]
     return f"# {source.title}\n" + wikipedia_html_to_text(html)
-
-
-def cgspace_text(session: requests.Session, source: Source, raw_dir: Path = RAW_DIR) -> str:
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path = raw_dir / (source.doc_id.replace(":", "__") + ".pdf")
-    if not pdf_path.exists():
-        content = _get(session, f"{CGSPACE_API}/core/bitstreams/{source.file_id}/content").content
-        pdf_path.write_bytes(content)
-    reader = PdfReader(BytesIO(pdf_path.read_bytes()))
-    pages = [page.extract_text() or "" for page in reader.pages]
-    text = clean_pdf_pages(pages)
-    if not mentions_cc_licence(text, "by"):
-        raise LicenceNotFound(source.doc_id)
-    return f"# {source.title}\n" + text
 
 
 def fetch_all(sources: list[Source], text_dir: Path = TEXT_DIR) -> dict[str, str]:
@@ -72,17 +57,10 @@ def fetch_all(sources: list[Source], text_dir: Path = TEXT_DIR) -> dict[str, str
         if path.exists():
             outcome[source.doc_id] = "already stored"
             continue
-        try:
-            if source.kind == "wikipedia":
-                text = wikipedia_text(session, source)
-            elif source.kind == "cgspace":
-                text = cgspace_text(session, source)
-            else:
-                raise ValueError(f"unknown kind {source.kind}")
-        except LicenceNotFound:
-            outcome[source.doc_id] = "set aside: licence not stated in the PDF"
-            continue
+        if source.kind != "wikipedia":
+            raise ValueError(f"unknown kind {source.kind}")
+        text = wikipedia_text(session, source)
         path.write_text(text, encoding="utf-8")
         outcome[source.doc_id] = f"stored, {len(text.split())} words"
-        time.sleep(0.5)  # be polite to both services
+        time.sleep(3)  # Wikipedia rate-limits page parsing
     return outcome

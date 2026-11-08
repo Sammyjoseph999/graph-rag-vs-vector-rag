@@ -4,8 +4,7 @@ import pytest
 
 from ragbench import fetch
 from ragbench.sources import FIELDS, SOURCES_CSV, load_sources
-from ragbench.text import (clean_pdf_pages, mentions_cc_licence, split_passages,
-                           wikipedia_html_to_text)
+from ragbench.text import split_passages, wikipedia_html_to_text
 
 ARTICLE_HTML = """
 <div class="mw-parser-output">
@@ -35,30 +34,6 @@ def test_wikipedia_html_keeps_prose_and_headings_only():
         assert absent not in text
 
 
-def test_pdf_pages_drop_running_headers_and_join_lines():
-    header = "Kenya County Climate Risk Profile: Example County"
-    footer = "Climate Risk Profile Series"
-    pages = [f"{header}\nSection {i}\nZone {i} grows maize as the main\nstaple crop.\n"
-             f"Rains in zone {i} start in March.\n{footer}\n{i}\n" for i in range(1, 6)]
-    pages[2] = f"{header}\nSection 3\nDrought-tolerant varie-\nties are promoted.\nMore text.\n{footer}\n3\n"
-    text = clean_pdf_pages(pages)
-    assert header not in text and footer not in text
-    assert "Zone 4 grows maize as the main staple crop. Rains in zone 4 start in March." in text
-    assert "Drought-tolerant varieties are promoted." in text
-    assert not any(ln.strip().isdigit() for ln in text.splitlines())
-
-
-@pytest.mark.parametrize("snippet,expected", [
-    ("This work is licensed under a Creative Commons Attribution 4.0 International License.", True),
-    ("Licence: CC BY 4.0", True),
-    ("see https://creativecommons.org/licenses/by/4.0/", True),
-    ("https://creativecommons.org/licenses/by-nc/4.0/", False),
-    ("All rights reserved.", False),
-])
-def test_licence_statement_detection(snippet, expected):
-    assert mentions_cc_licence(f"Some text.\n{snippet}\nMore.", "by") is expected
-
-
 def test_passages_respect_sections_and_offsets():
     body = " ".join(f"w{i}" for i in range(400))
     text = f"# Title\nIntro line here.\n## Pests\n{body}\n## Hazards\nShort section.\n"
@@ -77,14 +52,10 @@ def test_passages_respect_sections_and_offsets():
 def test_source_list_is_pinned_and_licensed():
     sources = load_sources()
     assert 50 <= len(sources) <= 100
-    kinds = {s.kind for s in sources}
-    assert kinds == {"wikipedia", "cgspace"}
     for s in sources:
-        assert s.version
-        if s.kind == "wikipedia":
-            assert s.version.isdigit() and s.licence == "CC-BY-SA-4.0"
-        else:
-            assert s.file_id and s.licence == "CC-BY-4.0"
+        assert s.kind == "wikipedia"
+        assert s.version.isdigit() and s.licence == "CC-BY-SA-4.0"
+        assert s.url.endswith(f"oldid={s.version}")
 
 
 def test_load_sources_rejects_other_licences(tmp_path):
@@ -92,17 +63,16 @@ def test_load_sources_rejects_other_licences(tmp_path):
     with path.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS)
         w.writeheader()
-        w.writerow({"doc_id": "x", "kind": "cgspace", "title": "t", "url": "u",
-                    "version": "2020", "licence": "CC-BY-NC-4.0", "size_bytes": "1",
-                    "pages": "", "file_id": "f"})
+        w.writerow({"doc_id": "x", "kind": "wikipedia", "title": "t", "url": "u",
+                    "version": "2020", "licence": "CC-BY-4.0", "size_bytes": "1"})
     with pytest.raises(ValueError, match="licence"):
         load_sources(path)
     assert SOURCES_CSV.exists()
 
 
 class FakeResponse:
-    def __init__(self, payload, status=200):
-        self.payload, self.status_code = payload, status
+    def __init__(self, payload, status=200, headers=None):
+        self.payload, self.status_code, self.headers = payload, status, headers or {}
 
     def json(self):
         return self.payload

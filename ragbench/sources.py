@@ -8,16 +8,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES_CSV = ROOT / "data" / "sources.csv"
-RAW_DIR = ROOT / "data" / "raw"
 TEXT_DIR = ROOT / "data" / "text"
 
-FIELDS = ["doc_id", "kind", "title", "url", "version", "licence",
-          "size_bytes", "pages", "file_id"]
+FIELDS = ["doc_id", "kind", "title", "url", "version", "licence", "size_bytes"]
 
 # A generic client name: no personal contact details are sent.
 HEADERS = {"User-Agent": "graph-rag-vs-vector-rag/0.1 (research benchmark)"}
 
-ALLOWED_LICENCES = {"CC-BY-4.0", "CC-BY-SA-4.0"}
+ALLOWED_LICENCES = {"CC-BY-SA-4.0"}
 
 
 @dataclass(frozen=True)
@@ -29,8 +27,6 @@ class Source:
     version: str
     licence: str
     size_bytes: int
-    pages: str
-    file_id: str
 
     @property
     def text_path(self) -> Path:

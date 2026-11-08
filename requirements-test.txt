@@ -1,6 +1,5 @@
 # What the test suite needs. Tests use small hand-made fixtures and never touch the network.
 beautifulsoup4>=4.12
 networkx>=3.2
-pypdf>=4.0
 pytest>=8.0
 requests>=2.31

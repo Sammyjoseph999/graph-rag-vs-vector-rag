@@ -1,8 +1,10 @@
 """Write data/sources.csv: the document list, pinned to exact versions.
 
-Only catalogue metadata is requested here (Wikipedia revision IDs, CGSpace
-licence tags and file sizes). No document text is downloaded; that is done by
-scripts/fetch_corpus.py.
+Only metadata is requested here (the latest revision ID of each article). No
+article text is downloaded; that is done by scripts/fetch_corpus.py.
+
+Re-running this pins newer revisions and so changes the corpus. The committed
+list is the one the questions were built from.
 
     python scripts/pin_sources.py
 """
@@ -56,27 +58,7 @@ WIKIPEDIA_TITLES = [
     "International Crops Research Institute for the Semi-Arid Tropics",
 ]
 
-# CGSpace items whose catalogue record says CC BY 4.0. The licence is checked
-# again on each PDF's own text when it is fetched.
-CGSPACE_HANDLES = [
-    # Kenya County Climate Risk Profiles, 2021 series
-    "10568/115038", "10568/115065", "10568/115073", "10568/115071",
-    "10568/115037", "10568/115067", "10568/115066", "10568/115070",
-    "10568/115039", "10568/115068", "10568/115069", "10568/115072",
-    "10568/115064", "10568/115063",
-    # Regional and thematic
-    "10568/177862",  # Climate Risk Profile for East Africa (2025)
-    "10568/155160",  # Climate, peace and security: Kenya
-    "10568/135699",  # Resilient food systems and climate security in Kenya
-    "10568/168819",  # Climate resilience in West Pokot County
-    "10568/137562",  # The ABC of crop insurance
-    "10568/114409",  # Translating climate-smart agriculture policies into action
-    "10568/179464",  # Maize resilience through bundled climate-smart solutions
-    "10568/179463",  # Impact of bundled climate-smart solutions on maize
-]
-
 WIKI_API = "https://en.wikipedia.org/w/api.php"
-CGSPACE_API = "https://cgspace.cgiar.org/server/api"
 
 
 def wikipedia_rows(session: requests.Session) -> list[dict]:
@@ -99,50 +81,14 @@ def wikipedia_rows(session: requests.Session) -> list[dict]:
                 "version": str(page["lastrevid"]),
                 "licence": "CC-BY-SA-4.0",
                 "size_bytes": str(page["length"]),
-                "pages": "",
-                "file_id": "",
             })
-    return rows
-
-
-def _meta(metadata: dict, key: str) -> str:
-    return "; ".join(v["value"] for v in metadata.get(key, []))
-
-
-def cgspace_rows(session: requests.Session) -> list[dict]:
-    rows = []
-    for handle in CGSPACE_HANDLES:
-        item = session.get(f"{CGSPACE_API}/pid/find", params={"id": f"hdl:{handle}"},
-                           timeout=60).json()
-        meta = item["metadata"]
-        licence = _meta(meta, "dcterms.license")
-        if licence != "CC-BY-4.0":
-            raise SystemExit(f"{handle} is not tagged CC-BY-4.0 (found {licence!r})")
-        bundles = session.get(item["_links"]["bundles"]["href"], timeout=60).json()
-        original = [b for b in bundles["_embedded"]["bundles"] if b["name"] == "ORIGINAL"]
-        files = session.get(original[0]["_links"]["bitstreams"]["href"], timeout=60).json()
-        pdfs = [f for f in files["_embedded"]["bitstreams"] if f["name"].lower().endswith(".pdf")]
-        if not pdfs:
-            raise SystemExit(f"{handle} has no PDF file")
-        pdf = max(pdfs, key=lambda f: f["sizeBytes"])
-        rows.append({
-            "doc_id": "cgspace:" + handle.split("/")[1],
-            "kind": "cgspace",
-            "title": _meta(meta, "dc.title"),
-            "url": f"https://hdl.handle.net/{handle}",
-            "version": _meta(meta, "dcterms.issued"),
-            "licence": licence,
-            "size_bytes": str(pdf["sizeBytes"]),
-            "pages": _meta(meta, "dcterms.extent"),
-            "file_id": pdf["uuid"],
-        })
     return rows
 
 
 def main() -> None:
     session = requests.Session()
     session.headers.update(HEADERS)
-    rows = wikipedia_rows(session) + cgspace_rows(session)
+    rows = wikipedia_rows(session)
     out = ROOT / "data" / "sources.csv"
     with out.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=FIELDS)
