@@ -29,7 +29,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ragbench.graph import FALLBACK_PROMPT, TRIPLE_PROMPT, Triple, build_graph, parse_triples, sample_paths  # noqa: E402
+from ragbench.graph import (FALLBACK_PROMPT, TRIPLE_PROMPT, Triple, build_graph, named_entities, parse_triples,
+                            sample_paths)  # noqa: E402
 from ragbench.llm import LLMError, generate  # noqa: E402
 from ragbench.questions import (Question, answer_check_prompt, clarity_prompt, draft_problem,  # noqa: E402
                                 draft_prompt, is_yes, keep, repair_prompt, off_topic_prompt,  # noqa: E402
@@ -127,9 +128,11 @@ def path_key(path) -> tuple:
     return tuple((t[0], t[1], t[2]) if isinstance(t, (list, tuple)) else (t.head, t.relation, t.tail) for t in path)
 
 
-def stage_draft(seed: int, round_: int = 1) -> None:
+def stage_draft(seed: int, round_: int = 1, named: bool = False) -> None:
     passages = load_passages()
-    graph = build_graph(load_triples())
+    triples = load_triples()
+    graph = build_graph(triples)
+    bridges = named_entities(triples) if named else None
     print(f"graph: {graph.number_of_nodes()} entities, {graph.number_of_edges()} facts")
     existing = read_jsonl(DRAFTS)
     done = {r["qid"] for r in existing}
@@ -137,7 +140,7 @@ def stage_draft(seed: int, round_: int = 1) -> None:
     plan = CANDIDATES if round_ == 1 else EXTRA_ROUND
     prefix = "" if round_ == 1 else f"r{round_}-"
     for hops, n in plan.items():
-        paths = sample_paths(graph, hops=hops, n=n, seed=seed + hops + 1000 * (round_ - 1))
+        paths = sample_paths(graph, hops=hops, n=n, seed=seed + hops + 1000 * (round_ - 1), bridges=bridges)
         if round_ > 1:
             paths = [p for p in paths if path_key(p) not in seen_paths]
         print(f"{hops}-step paths: {len(paths)}")
@@ -227,6 +230,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--round", type=int, default=1, dest="round_",
                         help="draft: 1 for the main candidates, 2+ for extra multi-step rounds")
+    parser.add_argument("--named-bridges", action="store_true",
+                        help="draft: link facts only through names (see named_entities)")
     args = parser.parse_args()
     if not any(TEXT_DIR.glob("*.txt")):
         raise SystemExit("No documents in data/text/. Run scripts/fetch_corpus.py first.")
@@ -238,7 +243,7 @@ def main() -> None:
         elif stage == "triples":
             stage_triples(args.limit, args.retry_empty)
         elif stage == "draft":
-            stage_draft(args.seed, args.round_)
+            stage_draft(args.seed, args.round_, args.named_bridges)
         elif stage == "check":
             stage_check()
         else:

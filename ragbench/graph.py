@@ -134,12 +134,27 @@ def is_good_answer(name: str) -> bool:
             and norm not in GENERIC and not _VAGUE_START.match(name.strip().lower()))
 
 
+def named_entities(triples: list[Triple]) -> set[str]:
+    """Entities that look like names: every time they appear in a fact they
+    start with a capital letter (Rwanda, Ug99, SWARMS). Common words that are
+    sometimes capitalised ("Maize" at the start of a sentence, but "maize"
+    elsewhere) are left out. Linking facts only through names avoids false
+    joins such as Turkey the country and turkeys the birds."""
+    forms: dict[str, set[str]] = {}
+    for t in triples:
+        for name in (t.head, t.tail):
+            forms.setdefault(normalise_entity(name), set()).add(name.strip())
+    return {key for key, names in forms.items()
+            if all(n[:1].isupper() for n in names) and is_good_bridge(key)}
+
+
 def doc_of(passage_id: str) -> str:
     return passage_id.split("#", 1)[0]
 
 
 def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
-                 max_degree: int = 40, tries_per_path: int = 50) -> list[list[Triple]]:
+                 max_degree: int = 40, tries_per_path: int = 50,
+                 bridges: set[str] | None = None) -> list[list[Triple]]:
     """Sample up to n chains of `hops` linked facts, a -> b -> c ...
 
     Each fact in a chain comes from a different document, so answering needs
@@ -147,7 +162,8 @@ def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
     specific (see is_good_bridge), the subject of at least one fact (subjects
     are nearly always real things, objects often are not), and not hubs (degree
     above max_degree, e.g. "Kenya"), since questions bridged by them are vague.
-    Edges are followed in either direction. No two chains share all their facts."""
+    Edges are followed in either direction. No two chains share all their facts.
+    If `bridges` is given, linking entities must also be in it."""
     rng = random.Random(seed)
     undirected = graph.to_undirected(as_view=True)
     subjects = {v for v in graph.nodes if graph.out_degree(v) > 0}
@@ -167,7 +183,8 @@ def sample_paths(graph: nx.MultiDiGraph, hops: int, n: int, seed: int = 0,
                      for data in _edge_data(graph, node, nb)]
             if step < hops - 1:  # the next node is a bridge: specific, no hubs
                 edges = [e for e in edges if undirected.degree(e[1]) <= max_degree
-                         and is_good_bridge(e[1]) and e[1] in subjects]
+                         and is_good_bridge(e[1]) and e[1] in subjects
+                         and (bridges is None or e[1] in bridges)]
             used = {doc_of(t.passage_id) for t in path}
             edges = [e for e in edges if doc_of(e[2]["passage_id"]) not in used]
             if not edges:

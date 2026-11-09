@@ -153,3 +153,11 @@ def test_off_topic_prompt_contains_the_question():
     q = Question("q1", "Which crop failed during the 2011 drought?", "maize", 1, ["wiki:X#1"])
     prompt = off_topic_prompt(q)
     assert "Which crop failed during the 2011 drought?" in prompt and "Reply YES if" in prompt
+
+
+def test_named_entities_keep_names_and_drop_common_words():
+    from ragbench.graph import named_entities
+    triples = [Triple("Rwanda", "grows", "Maize", "a#1"), Triple("maize", "needs", "rain", "b#1"),
+               Triple("Turkey", "sent", "aid convoys", "c#1"), Triple("turkeys", "get", "aflatoxicosis", "d#1"),
+               Triple("Ug99", "reached", "Kenya", "e#1")]
+    assert named_entities(triples) == {"rwanda", "ug99", "kenya"}
