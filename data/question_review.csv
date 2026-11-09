@@ -1,0 +1,122 @@
+qid,hops,verdict,answer_passage,fixed_answer,also_accept,comment
+h1-000,1,keep,,Peru,,"Gold answer was the phrase ""coffee plantations in Peru"""
+h1-001,1,keep,,,,
+h1-005,1,drop,,,,Vague gold answer
+h1-007,1,keep,,,,
+h1-009,1,keep,,,,Awkward wording
+h1-010,1,keep,,,,
+h1-015,1,keep,,,,
+h1-017,1,drop,,,,Passage lists five soil types; no single answer
+h1-020,1,keep,,,,
+h1-021,1,drop,,,,Passage lists several transcription factors; no single answer
+h1-022,1,keep,,,,
+h1-024,1,keep,,,,
+h1-025,1,keep,,,,Does not name the country (Ethiopia)
+h1-029,1,keep,,,,
+h1-034,1,keep,,,,
+h1-040,1,drop,,,,Answer restates the question
+h1-043,1,keep,,,,
+h1-048,1,keep,,sorghum,,"Gold answer was ""sorghum from other countries"""
+h1-049,1,keep,,,,
+h1-054,1,keep,,,,Does not name the country
+h1-061,1,keep,,,,
+h1-064,1,keep,,,,
+h1-068,1,drop,,,,Not a real question
+h1-070,1,keep,,,,
+h1-077,1,keep,,,,
+h1-080,1,keep,,,,
+h1-082,1,drop,,,,Answer repeated in the question
+h1-088,1,keep,,,,
+h1-089,1,keep,,,,
+h1-091,1,keep,,,,
+h1-092,1,keep,,,,
+h1-093,1,keep,,,,
+h1-094,1,keep,,,,FAO 1987 figure
+h1-099,1,keep,,,,Awkward wording
+h1-101,1,keep,,,,
+h1-102,1,keep,,,,
+h1-103,1,drop,,,,Unclear question; Xcm is the pathogen itself
+h1-109,1,keep,,,cross-protection,
+h1-114,1,keep,,,,
+h1-115,1,keep,,,,
+h1-116,1,keep,,,,
+h1-125,1,keep,,,,
+h1-127,1,keep,,,Madhya Pradesh,Passage names two states
+h1-136,1,keep,,,,
+h1-138,1,keep,,,,
+h1-141,1,keep,,,,
+h1-142,1,keep,,,,
+h1-143,1,drop,,,,Passage lists three processes; no single answer
+h1-144,1,keep,,,,
+h1-148,1,keep,,,,
+h2-020,2,drop,,,,Answer given away by the virus name
+h2-089,2,drop,,,,Answer given away in the question
+h2-101,2,drop,,,,Sweet potato is an equal answer; second hop adds nothing
+h2-105,2,keep,,,,
+h2-129,2,keep,,,,
+h2-142,2,single,wiki:Cowpea#5,,,Heat-extremes hop not needed
+h2-148,2,keep,,,,
+h2-152,2,drop,,,,False join: Turkey the country and turkeys the bird
+h2-170,2,keep,,,,
+h2-228,2,keep,,,,Garbled wording
+h2-241,2,single,wiki:Sorghum#3,,,Dry-period hop not needed
+h2-266,2,single,wiki:Drought_tolerance#5,,,Second hop not needed
+h2-267,2,keep,,,,
+h2-279,2,single,wiki:Food_security#69,,economic shocks; domestic food inflation,
+h2-282,2,keep,,,,
+h2-373,2,keep,,,,
+h2-382,2,single,wiki:Climate_change_in_Tanzania#6,,,
+h2-444,2,single,wiki:Desert_locust#22,,,Kenya hop not needed
+h2-452,2,drop,,,,False join
+h2-488,2,drop,,,,Bread price rise is not tied to the drought in the passages
+h2-490,2,single,wiki:Pigeon_pea#15,,,"False join through ""predator"" (hyena); answerable from the pigeon pea passage"
+h2-568,2,keep,,,,
+h2-667,2,single,wiki:Climate_change_in_Africa#25,,,
+h2-670,2,drop,,,,False join: the Namibia range belongs to another Striga species
+h2-684,2,drop,,,,Answer given away in the question
+r2-h2-004,2,drop,,,,False join: the crawling stems are sweet potato stems
+r2-h2-017,2,drop,,,,"False join: the spore size is for coffee rust, not wheat stem rust"
+r2-h2-018,2,drop,,,,Unclear; passage fragment does not support it
+r2-h2-027,2,single,wiki:Agroforestry#11,,,
+r2-h2-028,2,keep,,,,
+r2-h2-036,2,single,wiki:Maize#22,,,
+r2-h2-042,2,drop,,,,Garbled; the passage says droughts are complicated by these changes
+r2-h2-097,2,drop,,,,"False premise: Ug99, not maize, is avirulent on Sr21"
+r2-h2-112,2,keep,,,,
+r2-h2-128,2,drop,,,,Conflates two kinds of beetle
+r2-h2-129,2,keep,,,,
+r2-h2-156,2,keep,,,,
+r2-h2-176,2,drop,,,,"Wrong: the passage credits mixed-cropping, not crop rotation"
+r2-h2-183,2,drop,,,,Elevation refers to where people live
+r2-h2-185,2,single,wiki:International_Maize_and_Wheat_Improvement_Center#7,,,
+r2-h2-235,2,keep,,,,
+r2-h2-279,2,drop,,,,"""70% of agroforestry land"" is not in the passages"
+r2-h2-293,2,drop,,,,Wrong: maize was cultivated in Spain first; Somalia hop irrelevant
+r2-h2-310,2,drop,,,,"Nonsense: maize is not ""detected""; Ug99 is"
+r2-h2-330,2,drop,,,,Protein claim not in the passages
+r2-h2-359,2,single,wiki:Maize#30,,,
+r2-h2-364,2,keep,,,,Awkward wording
+r2-h2-413,2,drop,,,,Vague answer
+r2-h2-419,2,drop,,,,"Wrong: WHO, not FAO"
+r2-h2-486,2,single,wiki:Striga#11,,,
+r2-h2-498,2,drop,,,,No sorghum harvest in Oklahoma in the passages
+r2-h2-511,2,single,wiki:Maize#30,,,
+r2-h2-538,2,drop,,,,Sorghum is an equal answer
+r2-h2-592,2,drop,,,,Garbled
+r2-h2-717,2,drop,,,,False: the passages say Nigeria is the largest cassava producer
+r2-h2-749,2,keep,,,,
+r2-h2-751,2,single,wiki:Agriculture_in_Kenya#9,,,
+r2-h2-792,2,single,wiki:2019–2022_locust_infestation#26,,,
+r2-h2-824,2,single,wiki:Desert_locust#27,,,
+r2-h2-825,2,keep,,,,
+h3-135,3,drop,,,,Nonsense chain
+h3-183,3,keep,,,,
+h3-185,3,drop,,,,Nonsense chain
+h3-208,3,drop,,,,Nonsense chain
+h3-212,3,drop,,,,Wrong: tella is made from barley
+h3-354,3,drop,,,,Garbled
+r2-h3-040,3,drop,,,,Nonsense chain
+r2-h3-1055,3,drop,,,,"Wrong: whiteflies, not Culex mosquitoes, spread the virus"
+r2-h3-250,3,drop,,,,Nonsense chain
+r2-h3-396,3,drop,,,,Nonsense chain
+r2-h3-442,3,drop,,,,Nonsense chain
