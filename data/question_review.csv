@@ -120,3 +120,39 @@ r2-h3-1055,3,drop,,,,"Wrong: whiteflies, not Culex mosquitoes, spread the virus"
 r2-h3-250,3,drop,,,,Nonsense chain
 r2-h3-396,3,drop,,,,Nonsense chain
 r2-h3-442,3,drop,,,,Nonsense chain
+r3-h2-011,2,single,wiki:Intertropical_Convergence_Zone#6,,,The ITCZ is named in the question
+r3-h2-092,2,drop,,,,False join: no range is listed for Striga glumacea
+r3-h2-107,2,keep,,,,
+r3-h2-108,2,single,wiki:2019–2022_locust_infestation#16,,,
+r3-h2-129,2,drop,,,,False: BBTV was first found in Pakistan in 1988; nothing about an aphid or food insecurity
+r3-h2-135,2,drop,,,,"Unclear: ""the gap"" has no context in the question"
+r3-h2-160,2,drop,,,,"Nonsense: maize is not ""detected"""
+r3-h2-184,2,single,wiki:Geography_of_Kenya#19,,,Garbled second clause
+r3-h2-227,2,keep,,,,
+r3-h2-236,2,single,wiki:Ug99#42,,,
+r3-h2-247,2,single,wiki:Ug99#27,,,
+r3-h2-285,2,drop,,,,False join: no range is listed for Striga glumacea
+r3-h2-288,2,keep,,,,
+r3-h2-294,2,drop,,,,Ambiguous: many regions face locust plagues
+r3-h2-313,2,keep,,,,
+r3-h2-339,2,single,wiki:Desertification#17,,,
+r3-h2-360,2,drop,,,,False: maize was not introduced because of millet losses
+r3-h2-396,2,drop,,,,Ambiguous: South Asia and parts of Africa fit too
+r3-h2-408,2,single,wiki:Ug99#28,,,
+r3-h2-414,2,keep,,,Tanzania,Tanzania is in both lists too
+r3-h2-419,2,keep,,105th,,
+r3-h2-427,2,drop,,,,Cotesia sesamiae is not in the passages; the maize sentence is about another pest
+r3-h2-471,2,drop,,,,"Refers to ""fact 1"""
+r3-h2-533,2,single,wiki:Stem_rust#34,,,
+r3-h2-536,2,single,wiki:2019–2022_locust_infestation#18,,,
+r3-h2-546,2,keep,,,drought,
+r3-h2-550,2,drop,,,,Garbled: mixes maize production share with GM crop development
+r3-h2-583,2,single,wiki:Intertropical_Convergence_Zone#5,,,
+r3-h2-595,2,single,wiki:Cassava#17,,,
+r3-h2-611,2,drop,,,,"Wrong year (2050, not 2100); pastoralism does not identify Australia"
+r3-h2-645,2,drop,,,,Several factors fit; EU hop irrelevant
+r3-h2-685,2,keep,,,higher average temperatures,
+r3-h2-699,2,keep,,23%,,
+r3-h2-717,2,drop,,,,False join through an unrelated forest garden in Spain
+r3-h2-760,2,keep,,,,Vague but only one pest fits
+r3-h3-003,3,drop,,,,"Wrong: TTKSK reached Kenya from Uganda, not Egypt"
