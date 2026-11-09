@@ -13,7 +13,7 @@ Some questions need two or three facts that sit in different documents. One exam
 | Step | What | Status |
 |---|---|---|
 | Corpus | 69 Wikipedia articles pinned to exact revisions, split into 1,690 passages | Done |
-| Questions | 121 questions with gold answers and supporting passages, in [data/questions.jsonl](data/questions.jsonl): 50 single-step, 60 two-step, 11 three-step. Drafted from paths in a knowledge graph, then filtered for answerability. 30 reviewed in [data/review_sample.csv](data/review_sample.csv) | Drafted and sampled; needs cleaning before use |
+| Questions | 121 drafted from paths in a knowledge graph and filtered automatically; every one then checked against its passages ([data/question_review.csv](data/question_review.csv)). 77 usable, in [data/benchmark.jsonl](data/benchmark.jsonl): 59 single-step, 17 two-step, 1 three-step. More multi-step questions being drafted | In progress |
 | Systems | The same answering model behind (1) vector search with a reranker, (2) a knowledge graph, (3) a retrieve, grade and rewrite agent | Not started |
 | Evaluation | Accuracy on single- and multi-step questions, recall of supporting facts, latency and cost. An LLM judge checked against hand labels | Not started |
 
@@ -27,7 +27,9 @@ A review of 30 questions against their passages found the automatic checks are n
 | Two-step | 15 | 10 | 4 |
 | Three-step | 3 | 1 | 1 |
 
-Wrong questions came from false joins (a resistance gene "maize is avirulent to", when the passage says this of the Ug99 rust strain), wrong gold answers (FAO instead of WHO) and fragments that are not real questions. Among the multi-step questions, most correct ones can be answered from a single passage, so they test nothing a single lookup can't. Two stricter automatic checks were tried on the sample: answering from each passage alone, and asking whether every statement in the question is backed by the passages. Run by the same 7B model, they agreed with the review no better than chance (3 good and 3 bad questions dropped, 13 bad kept), so they were not adopted. Every question will be checked against its passages before the systems are compared, and only questions that pass will be used.
+Wrong questions came from false joins (a resistance gene "maize is avirulent to", when the passage says this of the Ug99 rust strain), wrong gold answers (FAO instead of WHO) and fragments that are not real questions. Among the multi-step questions, most correct ones can be answered from a single passage, so they test nothing a single lookup can't. Two stricter automatic checks were tried on the sample: answering from each passage alone, and asking whether every statement in the question is backed by the passages. Run by the same 7B model, they agreed with the review no better than chance (3 good and 3 bad questions dropped, 13 bad kept), so they were not adopted. Every question was then checked against its passages. Each got one verdict: keep, keep as a single-step question (correct, but one passage is enough), or drop. [scripts/apply_review.py](scripts/apply_review.py) turns the verdicts into the benchmark file. Of 121 questions, 59 single-step, 17 two-step and 1 three-step are usable; 44 were dropped.
+
+To get more genuine multi-step questions, a further round links facts only through names: entities that are always capitalised where they appear, such as Rwanda, Ug99 or SWARMS. Most false joins went through common words ("virus", "beetles", "Turkey" and "turkeys"), which this excludes.
 
 ## Data
 
