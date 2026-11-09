@@ -67,6 +67,17 @@ Reply YES only if all of these hold:
   environment.
 Otherwise reply NO. Reply with one word."""
 
+OFF_TOPIC_PROMPT = """The questions in this quiz should be about farming, crops, livestock, food and
+nutrition, plant diseases and pests, weather, climate (for example El Nino, droughts,
+floods), water, soil or land use, in any country.
+
+Is the question below mainly about something else, such as history, politics, war,
+religion, a person's life, or geology and astronomy unrelated to farming or climate?
+
+Question: {question}
+
+Reply YES if it is mainly about something else, or NO if it fits the quiz."""
+
 ANSWER_CHECK_PROMPT = """Answer the question using only the passages. If they do not
 contain the answer, reply UNANSWERABLE. Give the answer only, in a few words.
 
@@ -191,6 +202,10 @@ def rule_checks(q: Question, passages: dict[str, str], max_answer_words: int = 1
 
 def clarity_prompt(q: Question) -> str:
     return CLARITY_PROMPT.format(question=q.question, answer=q.answer)
+
+
+def off_topic_prompt(q: Question) -> str:
+    return OFF_TOPIC_PROMPT.format(question=q.question)
 
 
 def is_yes(reply: str) -> bool:

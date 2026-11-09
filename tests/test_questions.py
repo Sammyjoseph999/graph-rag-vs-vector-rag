@@ -146,3 +146,10 @@ def test_draft_problem_names_leaks():
 def test_is_yes():
     assert is_yes(" yes.") and is_yes("YES")
     assert not is_yes("No") and not is_yes("")
+
+
+def test_off_topic_prompt_contains_the_question():
+    from ragbench.questions import Question, off_topic_prompt
+    q = Question("q1", "Which crop failed during the 2011 drought?", "maize", 1, ["wiki:X#1"])
+    prompt = off_topic_prompt(q)
+    assert "Which crop failed during the 2011 drought?" in prompt and "Reply YES if" in prompt

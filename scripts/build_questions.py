@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 from ragbench.graph import FALLBACK_PROMPT, TRIPLE_PROMPT, Triple, build_graph, parse_triples, sample_paths  # noqa: E402
 from ragbench.llm import LLMError, generate  # noqa: E402
 from ragbench.questions import (Question, answer_check_prompt, clarity_prompt, draft_problem,  # noqa: E402
-                                draft_prompt, is_yes, keep, repair_prompt,  # noqa: E402
+                                draft_prompt, is_yes, keep, repair_prompt, off_topic_prompt,  # noqa: E402
                                 parse_draft, question_from_path, review_sample,
                                 rule_checks, same_answer, write_review_csv)
 from ragbench.sources import TEXT_DIR, load_sources  # noqa: E402
@@ -50,6 +50,10 @@ REVIEW = DATA / "review_sample.csv"
 # many drafts fail the checks: with the local 7B model, most multi-step drafts
 # name the linking entity or cannot be answered from the passages.
 CANDIDATES = {1: 150, 2: 700, 3: 500}
+# Extra rounds of multi-step candidates from fresh paths, used when the first round
+# leaves too few multi-step questions after the checks. Round r uses seed + 1000 * r
+# and question ids like "r2-h2-000"; paths already drafted are skipped.
+EXTRA_ROUND = {2: 900, 3: 1200}
 # Final set: about 150 questions, about 100 of them multi-step.
 TARGET = {1: 50, 2: 60, 3: 40}
 
@@ -119,16 +123,26 @@ def load_triples() -> list[Triple]:
             for row in read_jsonl(TRIPLES) for h, r, t in row["triples"]]
 
 
-def stage_draft(seed: int) -> None:
+def path_key(path) -> tuple:
+    return tuple((t[0], t[1], t[2]) if isinstance(t, (list, tuple)) else (t.head, t.relation, t.tail) for t in path)
+
+
+def stage_draft(seed: int, round_: int = 1) -> None:
     passages = load_passages()
     graph = build_graph(load_triples())
     print(f"graph: {graph.number_of_nodes()} entities, {graph.number_of_edges()} facts")
-    done = {r["qid"] for r in read_jsonl(DRAFTS)}
-    for hops, n in CANDIDATES.items():
-        paths = sample_paths(graph, hops=hops, n=n, seed=seed + hops)
+    existing = read_jsonl(DRAFTS)
+    done = {r["qid"] for r in existing}
+    seen_paths = {path_key(r["question"]["path"]) for r in existing if r.get("question")}
+    plan = CANDIDATES if round_ == 1 else EXTRA_ROUND
+    prefix = "" if round_ == 1 else f"r{round_}-"
+    for hops, n in plan.items():
+        paths = sample_paths(graph, hops=hops, n=n, seed=seed + hops + 1000 * (round_ - 1))
+        if round_ > 1:
+            paths = [p for p in paths if path_key(p) not in seen_paths]
         print(f"{hops}-step paths: {len(paths)}")
         for i, path in enumerate(paths):
-            qid = f"h{hops}-{i:03d}"
+            qid = f"{prefix}h{hops}-{i:03d}"
             if qid in done:
                 continue
             try:
@@ -162,6 +176,9 @@ def stage_check() -> None:
             continue
         q = Question(**row["question"])
         q.checks = rule_checks(q, passages)
+        if all(q.checks.values()):
+            # The corpus articles also cover history and politics; keep the benchmark on its subject.
+            q.checks["on_topic"] = not is_yes(generate(off_topic_prompt(q), max_tokens=5).text)
         if all(q.checks.values()):
             q.checks["clear"] = is_yes(generate(clarity_prompt(q), max_tokens=5).text)
         if all(q.checks.values()):
@@ -208,6 +225,8 @@ def main() -> None:
     parser.add_argument("--retry-empty", action="store_true",
                         help="triples: redo passages that gave no facts, with a broader prompt")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--round", type=int, default=1, dest="round_",
+                        help="draft: 1 for the main candidates, 2+ for extra multi-step rounds")
     args = parser.parse_args()
     if not any(TEXT_DIR.glob("*.txt")):
         raise SystemExit("No documents in data/text/. Run scripts/fetch_corpus.py first.")
@@ -219,7 +238,7 @@ def main() -> None:
         elif stage == "triples":
             stage_triples(args.limit, args.retry_empty)
         elif stage == "draft":
-            stage_draft(args.seed)
+            stage_draft(args.seed, args.round_)
         elif stage == "check":
             stage_check()
         else:
