@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .DS_Store
+data/drafts.jsonl
+data/checked.jsonl
+data/triples.jsonl
+data/passages.jsonl

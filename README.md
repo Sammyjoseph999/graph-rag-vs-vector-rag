@@ -13,9 +13,11 @@ Some questions need two or three facts that sit in different documents. One exam
 | Step | What | Status |
 |---|---|---|
 | Corpus | 69 Wikipedia articles pinned to exact revisions, split into 1,690 passages | Done |
-| Questions | About 150 questions with gold answers and supporting passages, about 100 needing two or three linked facts. Drafted from paths in a knowledge graph, then filtered for answerability. 30 set aside for a person to check | Code and tests done |
+| Questions | 121 questions with gold answers and supporting passages, in [data/questions.jsonl](data/questions.jsonl): 50 single-step, 60 two-step, 11 three-step. Drafted from paths in a knowledge graph, then filtered for answerability. 30 set aside for a person to check in [data/review_sample.csv](data/review_sample.csv) | Drafted; hand review pending |
 | Systems | The same answering model behind (1) vector search with a reranker, (2) a knowledge graph, (3) a retrieve, grade and rewrite agent | Not started |
 | Evaluation | Accuracy on single- and multi-step questions, recall of supporting facts, latency and cost. An LLM judge checked against hand labels | Not started |
+
+Only 138 of 3,216 drafts passed every check. The most common failure (2,249 drafts) was a multi-step question that named the linking fact it was supposed to hide, which turns it into a single lookup. Three-step questions came out far below the 40 aimed for, so results on them will be reported with that small count in mind. Some kept questions are still wrong, because the graph sometimes joins two unrelated facts that share a name; the hand review will measure how often.
 
 ## Data
 
