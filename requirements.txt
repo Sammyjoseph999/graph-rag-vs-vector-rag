@@ -4,3 +4,6 @@ pandas>=2.2
 requests>=2.31
 # Development
 pytest>=8.0
+numpy>=1.26
+langgraph>=0.2
+sentence-transformers>=3.0

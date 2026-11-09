@@ -10,3 +10,4 @@ data/drafts.jsonl
 data/checked.jsonl
 data/triples.jsonl
 data/passages.jsonl
+data/index/

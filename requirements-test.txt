@@ -3,3 +3,5 @@ beautifulsoup4>=4.12
 networkx>=3.2
 pytest>=8.0
 requests>=2.31
+numpy>=1.26
+langgraph>=0.2
