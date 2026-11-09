@@ -27,7 +27,7 @@ A review of 30 questions against their passages found the automatic checks are n
 | Two-step | 15 | 10 | 4 |
 | Three-step | 3 | 1 | 1 |
 
-Wrong questions came from false joins (a resistance gene "maize is avirulent to", when the passage says this of the Ug99 rust strain), wrong gold answers (FAO instead of WHO) and fragments that are not real questions. Among the multi-step questions, most correct ones can be answered from a single passage, so they test nothing a single lookup can't. Every question will be checked the same way before the systems are compared, and only questions that pass will be used.
+Wrong questions came from false joins (a resistance gene "maize is avirulent to", when the passage says this of the Ug99 rust strain), wrong gold answers (FAO instead of WHO) and fragments that are not real questions. Among the multi-step questions, most correct ones can be answered from a single passage, so they test nothing a single lookup can't. Two stricter automatic checks were tried on the sample: answering from each passage alone, and asking whether every statement in the question is backed by the passages. Run by the same 7B model, they agreed with the review no better than chance (3 good and 3 bad questions dropped, 13 bad kept), so they were not adopted. Every question will be checked against its passages before the systems are compared, and only questions that pass will be used.
 
 ## Data
 
