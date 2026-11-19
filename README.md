@@ -92,6 +92,9 @@ mlx_lm.server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8080   # in 
 python scripts/build_questions.py all            # facts, graph, draft and check questions (several hours)
 python scripts/apply_review.py                    # reviewed questions -> data/benchmark.jsonl
 python scripts/run_systems.py                     # all three systems -> results/answers.jsonl
+python scripts/run_systems.py --questions data/independent_questions.jsonl
+python scripts/judge_answers.py                   # LLM judge vs hand labels
+python scripts/final_scores.py                    # results/final_scores.csv
 pytest -q
 ```
 
@@ -107,6 +110,8 @@ pytest -q
 | `ragbench/review.py` | Applies the per-question review verdicts |
 | `ragbench/systems.py` | The three answering systems |
 | `ragbench/score.py` | Loose answer match and supporting-passage recall |
+| `ragbench/judge.py` | LLM judge and agreement with hand labels (Cohen's kappa) |
+| `notebook.ipynb` | Results and charts, from the saved files only |
 
 ## License
 
