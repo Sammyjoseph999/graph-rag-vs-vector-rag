@@ -2,22 +2,48 @@
 
 [![tests](https://github.com/Sammyjoseph999/graph-rag-vs-vector-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/Sammyjoseph999/graph-rag-vs-vector-rag/actions/workflows/tests.yml)
 
-**Work in progress. There are no results yet.**
-
 ## Question
 
 Some questions need two or three facts that sit in different documents. One example: which climate driver makes the conditions that spread a maize disease more common in Kenya? For questions like that over documents on East African crops, climate hazards and adaptation, does a knowledge graph or a self-correcting agent find the answer more often than plain vector search? And what does each cost?
 
-## Plan
+## Results
 
-| Step | What | Status |
-|---|---|---|
-| Corpus | 69 Wikipedia articles pinned to exact revisions, split into 1,690 passages | Done |
-| Questions | 157 drafted from paths in a knowledge graph and filtered automatically; every one then checked against its passages ([data/question_review.csv](data/question_review.csv)). 98 usable, in [data/benchmark.jsonl](data/benchmark.jsonl): 70 single-step, 27 two-step, 1 three-step | Done |
-| Systems | The same answering model (Qwen2.5-7B-Instruct, 4-bit, local) behind (1) vector search with a reranker, (2) knowledge-graph local search, (3) a retrieve, grade and rewrite agent built with LangGraph | Done |
-| Evaluation | First run done, scored by loose string match (below). Next: an LLM judge checked against hand labels, replacing the loose match | In progress |
+The same answering model (Qwen2.5-7B-Instruct, 4-bit, run locally with MLX) behind three ways of finding passages, over 69 Wikipedia articles on East African crops, climate hazards and adaptation:
 
-Only 138 of 3,216 drafts passed every check. The most common failure (2,249 drafts) was a multi-step question that named the linking fact it was supposed to hide, which turns it into a single lookup. Three-step questions came out far below the 40 aimed for, so results on them will be reported with that small count in mind. Some kept questions are still wrong, because the graph sometimes joins two unrelated facts that share a name.
+| System | How it finds passages |
+|---|---|
+| Vector search | Embeds the question, takes the 30 nearest passages, reranks them, keeps 5 |
+| Knowledge graph | Finds the entities the question names in a graph of 17,000 extracted facts, collects their facts and their neighbours' facts, reranks the passages those facts came from, and gives the model the passages plus the facts |
+| Agent (LangGraph) | Searches like vector search, has the model grade each passage, and if it cannot answer yet, writes a new search for what is missing (up to three searches) |
+
+<img src="images/accuracy.png" alt="Accuracy by system and question set" width="900">
+
+| Questions | Vector search | Knowledge graph | Agent |
+|---|---|---|---|
+| Single-step, drafted from the graph (70) | 79% | 73% | **83%** |
+| Multi-step, drafted from the graph (28) | 18% | **54%** | 25% |
+| Two-step, written without the graph (22) | 32% | 41% | **55%** |
+| Model calls per question | 1.0 | 1.0 | 6.4 |
+| Tokens per question | 1,120 | 1,328 | 2,521 |
+
+Scores are from hand labels of every answer ([data/answer_labels.csv](data/answer_labels.csv)).
+
+- **The knowledge graph's big multi-step lead mostly came from how the questions were made.** On multi-step questions drafted from paths in the graph, it got 15 of 28 right against 5 for vector search. Those questions have their linking fact in the graph by construction. On 22 two-step questions written from pairs of passages without using the graph, it got 9 against 7, and was right on only 4 questions that vector search missed (2 the other way).
+- **The agent did best on questions not drawn from the graph**, 12 of 22. Half of those (6) came after a rewritten search that named the thing found in the first passage, such as "What share of Ecuador's land is at risk from desertification?" once the first search had shown the country was Ecuador. On the graph-drafted questions, whose descriptions are often odd paraphrases of extracted facts, its rewrites rarely helped. It costs about six model calls and twice the tokens per question.
+- **On single-step questions the three are close**, within each other's uncertainty ranges. The graph is weakest: it sometimes links the question to common words ("industry", "range") whose passages crowd out the right one.
+- **All three fail on most two-step questions.** 6 of the 22 graph-free questions were answered by none of them. Vector search often found one passage and answered UNANSWERABLE, or answered with the bridging entity instead of the fact asked about ("Papua New Guinea" for "which crop").
+
+**Limits.** 22 to 28 questions per multi-step set gives 95% intervals about ±18 points, so only the drop in the graph's lead and the size of the gaps on graph-drafted questions are clear; the order on graph-free questions is not. One run per question, one small local model, and no tuning of any system. The graph was built by the same 7B model, so its facts contain extraction errors. The corpus is general encyclopaedia text, not local technical reports (see Data).
+
+### Checking the scoring
+
+Every answer was labelled by hand. An LLM judge (the same 7B model, [ragbench/judge.py](ragbench/judge.py)) agreed with the labels on 98% of the 291 real answers (Cohen's kappa 0.94), and a loose string match on 97% (kappa 0.91). Neither marked a wrong answer correct; both missed paraphrases such as "DIMBOA" for its full chemical name. Either can score future runs; [scripts/judge_answers.py](scripts/judge_answers.py) reproduces the comparison.
+
+## How the questions were made
+
+Questions were drafted by the model from 1-, 2- and 3-step paths through the knowledge graph, filtered by rule-based and model-run checks, then every remaining question was reviewed against its passages ([data/question_review.csv](data/question_review.csv)). 98 survived, in [data/benchmark.jsonl](data/benchmark.jsonl): 70 single-step, 27 two-step and 1 three-step.
+
+Only 138 of 3,216 drafts passed every check. The most common failure (2,249 drafts) was a multi-step question that named the linking fact it was supposed to hide, which turns it into a single lookup. Some kept questions are still wrong, because the graph sometimes joins two unrelated facts that share a name.
 
 A review of 30 questions against their passages found the automatic checks are not enough on their own:
 
@@ -31,25 +57,7 @@ Wrong questions came from false joins (a resistance gene "maize is avirulent to"
 
 To get more genuine multi-step questions, a further round linked facts only through names: entities that are always capitalised where they appear, such as Rwanda, Ug99 or SWARMS. Most false joins had gone through common words ("virus", "beetles", "Turkey" and "turkeys"). Of the 36 questions from this round that passed the automatic checks, 10 were genuine two-step questions, 11 were usable as single-step questions and 15 were dropped. Three-step questions did not survive review in either round, so the comparison is effectively single-step against two-step.
 
-## First results
-
-Scored by a loose match: the gold answer (or an accepted alternative) and the system's answer must contain one another after normalising case and punctuation. This undercounts every system, since paraphrases such as "1980s and 1990s" for "the 1980s and 90s" or "DIMBOA" for its full chemical name are marked wrong. An LLM judge checked against hand labels will replace it.
-
-| System | Single-step correct (70) | Two-step correct (27) | Supporting passages found | Model calls per question | Tokens per question | Median time |
-|---|---|---|---|---|---|---|
-| Vector search + reranker | 71% | 19% | 86% / 48% | 1.0 | 1,114 | 0.8 s |
-| Knowledge graph | 70% | **56%** | 81% / 63% | 1.0 | 1,322 | 1.1 s |
-| Retrieve, grade, rewrite agent | **80%** | 22% | 87% / 24% | 6.0 | 2,288 | 1.5 s |
-
-"Supporting passages found" is the share of each question's supporting passages that were shown to the answering model, for single-step / two-step questions. The single three-step question was missed by all three.
-
-- **On two-step questions the graph system was far ahead.** It answered 11 that vector search missed, against 1 the other way. Vector search usually found one of the two passages and replied that it could not answer (18 of 27 times).
-- **The agent was best on single-step questions** (8 right that vector search missed, 2 the other way), because grading removes off-topic passages before answering. It did not help on two-step questions: in 74 of 98 questions it stopped after one search, and when it searched again, its rewritten query rarely found the missing passage. When it did answer a two-step question wrongly, it often named the wrong country with confidence (Uganda for Rwanda, Ethiopia for Thailand) instead of declining.
-- **The agent costs six times as many model calls** and twice the tokens of the other two.
-
-**Why the graph result needs care.** The questions were drafted from paths in the same knowledge graph that the graph system searches. Every two-step question therefore has its linking fact in the graph by construction. On questions written independently of the graph, its lead could be much smaller. The single-step results, where the three systems are close, are less affected. Testing on questions written without the graph is the main open check.
-
-Other limits: 27 two-step questions is a small sample; one run per question; one small local model; the agent's settings (three searches, three passages each) were not tuned.
+Because the drafted questions come from the graph, a second set was written without it. [scripts/find_passage_pairs.py](scripts/find_passage_pairs.py) finds pairs of passages from different articles that mention the same specific name, using only the raw text. 22 two-step questions were written from such pairs, each describing a named thing by a fact from one passage and asking for a fact from the other ([data/independent_questions.jsonl](data/independent_questions.jsonl)).
 
 ## Data
 

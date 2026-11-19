@@ -1,0 +1,10 @@
+questions,system,n,correct,accuracy,ci_low,ci_high
+"graph-drafted, single-step",vector,70,55,0.786,0.676,0.866
+"graph-drafted, single-step",graph,70,51,0.729,0.615,0.819
+"graph-drafted, single-step",agent,70,58,0.829,0.724,0.899
+"graph-drafted, multi-step",vector,28,5,0.179,0.079,0.356
+"graph-drafted, multi-step",graph,28,15,0.536,0.358,0.705
+"graph-drafted, multi-step",agent,28,7,0.25,0.127,0.434
+"written without the graph, two-step",vector,22,7,0.318,0.164,0.527
+"written without the graph, two-step",graph,22,9,0.409,0.233,0.613
+"written without the graph, two-step",agent,22,12,0.545,0.347,0.731
