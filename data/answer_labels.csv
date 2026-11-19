@@ -1,0 +1,361 @@
+qid,system,answer,correct
+h1-000,vector,Peru,y
+h1-001,vector,protein deficiency,y
+h1-007,vector,$100 million,y
+h1-009,vector,30°,y
+h1-010,vector,harsh environments,y
+h1-015,vector,1980s and 1990s,y
+h1-020,vector,18.1%,y
+h1-022,vector,higher temperatures,y
+h1-024,vector,18 °C,y
+h1-025,vector,grain crops,y
+h1-029,vector,heat-related genes,y
+h1-034,vector,permanent mosquito breeding habitats,y
+h1-043,vector,DIMBOA,y
+h1-048,vector,sorghum,y
+h1-049,vector,Sahel,y
+h1-054,vector,poor nutritional quality,y
+h1-061,vector,shortages of operating capital,y
+h1-064,vector,deep plowing,y
+h1-070,vector,"hard, black, rounded seeds",y
+h1-077,vector,silvopastoralism,y
+h1-080,vector,wind,y
+h1-088,vector,vitamin A deficiency,y
+h1-089,vector,soil water,y
+h1-091,vector,agricultural lifestyle,y
+h1-092,vector,promoting commercialisation of livestock,y
+h1-093,vector,Temperature,y
+h1-094,vector,704,y
+h1-099,vector,finer particles,y
+h1-101,vector,8%,y
+h1-102,vector,national forest inventory,y
+h1-109,vector,vector management,y
+h1-114,vector,decision making,y
+h1-115,vector,selection of stable cultivars,y
+h1-116,vector,boniato,y
+h1-125,vector,provision of data and assistance with promotion and training,n
+h1-127,vector,Rajasthan,y
+h1-136,vector,corm and roots,y
+h1-138,vector,5–20%,y
+h1-141,vector,newly abundant vegetation,y
+h1-142,vector,negligible,y
+h1-144,vector,soil moisture and vegetation cover,n
+h1-148,vector,developing indices,y
+h2-105,vector,many weather organizations,n
+h2-129,vector,UNANSWERABLE,n
+h2-142,vector,unusually long pods,y
+h2-148,vector,UNANSWERABLE,n
+h2-170,vector,Iowa,y
+h2-228,vector,Africa,y
+h2-241,vector,Indian subcontinent,n
+h2-266,vector,drought conditions,y
+h2-267,vector,India,n
+h2-279,vector,"extreme weather events, economic shocks, and high levels of domestic food inflation",y
+h2-282,vector,UNANSWERABLE,n
+h2-373,vector,UNANSWERABLE,n
+h2-382,vector,high rainfall seasons,y
+h2-444,vector,DLIS's custom GIS,n
+h2-490,vector,Integrated pest management (IPM) strategies,n
+h2-568,vector,UNANSWERABLE,n
+h2-667,vector,Rising temperatures,y
+r2-h2-027,vector,sub-Saharan Africa,y
+r2-h2-028,vector,FAO,n
+r2-h2-036,vector,sufficient soil moisture,y
+r2-h2-112,vector,legumes,y
+r2-h2-129,vector,UNANSWERABLE,n
+r2-h2-156,vector,UNANSWERABLE,n
+r2-h2-185,vector,CIMMYT,y
+r2-h2-235,vector,Bolivia,y
+r2-h2-359,vector,Maize weevil,n
+r2-h2-364,vector,UNANSWERABLE,n
+r2-h2-486,vector,40 million hectares in sub-Saharan Africa,n
+r2-h2-511,vector,Striga,n
+r2-h2-749,vector,shade-grown coffee,y
+r2-h2-751,vector,proper pruning,y
+r2-h2-792,vector,Locust swarm,y
+r2-h2-824,vector,Australia,y
+r2-h2-825,vector,UNANSWERABLE,n
+h3-183,vector,Hyderabad,n
+r3-h2-011,vector,Tehuantepecer,n
+r3-h2-107,vector,UNANSWERABLE,n
+r3-h2-108,vector,Djibouti,y
+r3-h2-184,vector,Locust infestation,n
+r3-h2-227,vector,UNANSWERABLE,n
+r3-h2-236,vector,UNANSWERABLE,n
+r3-h2-247,vector,Uganda,n
+r3-h2-288,vector,Ethiopia,n
+r3-h2-313,vector,UNANSWERABLE,n
+r3-h2-339,vector,Senegal,y
+r3-h2-408,vector,UNANSWERABLE,n
+r3-h2-414,vector,UNANSWERABLE,n
+r3-h2-419,vector,UNANSWERABLE,n
+r3-h2-533,vector,TTKST,n
+r3-h2-536,vector,Yemen,y
+r3-h2-546,vector,UNANSWERABLE,n
+r3-h2-583,vector,Madden–Julian oscillation,n
+r3-h2-595,vector,South America,y
+r3-h2-685,vector,UNANSWERABLE,n
+r3-h2-699,vector,UNANSWERABLE,n
+r3-h2-760,vector,UNANSWERABLE,n
+h1-000,graph,Peru,y
+h1-001,graph,malnutrition,n
+h1-007,graph,UNANSWERABLE,n
+h1-009,graph,30°,y
+h1-010,graph,fertile and infertile regions,n
+h1-015,graph,1980s and 90s,y
+h1-020,graph,18.1%,y
+h1-022,graph,higher temperatures,y
+h1-024,graph,18 °C,y
+h1-025,graph,grain,y
+h1-029,graph,heat-related genes,y
+h1-034,graph,permanent mosquito breeding habitats,y
+h1-043,graph,"2,4-dihydroxy-7-methoxy-1,4-benzoxazin-3-one",y
+h1-048,graph,sorghum,y
+h1-049,graph,Sahel,y
+h1-054,graph,poor nutritional quality,y
+h1-061,graph,shortages of operating capital,y
+h1-064,graph,deep plowing,y
+h1-070,graph,"hard, black, rounded seeds",y
+h1-077,graph,silvopastoralism,y
+h1-080,graph,wind,y
+h1-088,graph,vitamin A deficiency,y
+h1-089,graph,soil water,y
+h1-091,graph,agricultural lifestyle,y
+h1-092,graph,adopting economic models in livestock feed production,n
+h1-093,graph,temperature,y
+h1-094,graph,704 kilograms per hectare,y
+h1-099,graph,smaller particles,y
+h1-101,graph,8%,y
+h1-102,graph,national forest inventory,y
+h1-109,graph,cross-protection,y
+h1-114,graph,decision making,y
+h1-115,graph,selection of stable cultivars,y
+h1-116,graph,boniato,y
+h1-125,graph,subsidies,n
+h1-127,graph,Rajasthan,y
+h1-136,graph,corm and roots,y
+h1-138,graph,5–20%,y
+h1-141,graph,newly abundant vegetation,y
+h1-142,graph,negligible fat,y
+h1-144,graph,soil moisture and vegetation cover,n
+h1-148,graph,the purposes of index development,y
+h2-105,graph,UNANSWERABLE,n
+h2-129,graph,UNANSWERABLE,n
+h2-142,graph,unusually long pods,y
+h2-148,graph,Rwanda,y
+h2-170,graph,UNANSWERABLE,n
+h2-228,graph,Africa,y
+h2-241,graph,Eastern Sudan,n
+h2-266,graph,drought conditions,y
+h2-267,graph,Thailand,y
+h2-279,graph,"extreme weather events, economic shocks, and high levels of domestic food inflation",y
+h2-282,graph,UNANSWERABLE,n
+h2-373,graph,Mexico,y
+h2-382,graph,high rainfall seasons,y
+h2-444,graph,SWARMS,y
+h2-490,graph,timely sowing,n
+h2-568,graph,locust outbreak,y
+h2-667,graph,Rising temperatures,y
+r2-h2-027,graph,sub-Saharan Africa,y
+r2-h2-028,graph,CIMMYT,n
+r2-h2-036,graph,UNANSWERABLE,n
+r2-h2-112,graph,legumes,y
+r2-h2-129,graph,UNANSWERABLE,n
+r2-h2-156,graph,China,y
+r2-h2-185,graph,International Maize and Wheat Improvement Center,y
+r2-h2-235,graph,Bolivia,y
+r2-h2-359,graph,Pratylenchus lesion nematodes,y
+r2-h2-364,graph,Kenyan government,y
+r2-h2-486,graph,UNANSWERABLE,n
+r2-h2-511,graph,European corn borer and corn rootworm,n
+r2-h2-749,graph,shade-grown coffee,y
+r2-h2-751,graph,proper pruning,y
+r2-h2-792,graph,swarm,n
+r2-h2-824,graph,Australia,y
+r2-h2-825,graph,UNANSWERABLE,n
+h3-183,graph,UNANSWERABLE,n
+r3-h2-011,graph,UNANSWERABLE,n
+r3-h2-107,graph,+1.57%,y
+r3-h2-108,graph,Djibouti,y
+r3-h2-184,graph,UNANSWERABLE,n
+r3-h2-227,graph,100%,y
+r3-h2-236,graph,UNANSWERABLE,n
+r3-h2-247,graph,Uganda,n
+r3-h2-288,graph,Ethiopia,n
+r3-h2-313,graph,East Africa,y
+r3-h2-339,graph,Nigeria,n
+r3-h2-408,graph,UNANSWERABLE,n
+r3-h2-414,graph,Malawi,y
+r3-h2-419,graph,UNANSWERABLE,n
+r3-h2-533,graph,TTKST,n
+r3-h2-536,graph,Yemen,y
+r3-h2-546,graph,UNANSWERABLE,n
+r3-h2-583,graph,thunderstorm activity,y
+r3-h2-595,graph,South America,y
+r3-h2-685,graph,increased frequency of extreme weather events,n
+r3-h2-699,graph,23%,y
+r3-h2-760,graph,UNANSWERABLE,n
+h1-000,agent,Peru,y
+h1-001,agent,protein deficiency,y
+h1-007,agent,$100 million,y
+h1-009,agent,30°,y
+h1-010,agent,harsh environments,y
+h1-015,agent,1980s and 90s,y
+h1-020,agent,18.1%,y
+h1-022,agent,Higher temperatures,y
+h1-024,agent,18 °C,y
+h1-025,agent,grain crops,y
+h1-029,agent,heat-related genes,y
+h1-034,agent,permanent mosquito breeding habitats,y
+h1-043,agent,"2,4-dihydroxy-7-methoxy-1,4-benzoxazin-3-one (DIMBOA)",y
+h1-048,agent,sorghum,y
+h1-049,agent,Sahel,y
+h1-054,agent,poor nutritional quality,y
+h1-061,agent,shortages of operating capital,y
+h1-064,agent,deep plowing,y
+h1-070,agent,"hard, black, rounded seeds",y
+h1-077,agent,silvopastoralism,y
+h1-080,agent,Wind,y
+h1-088,agent,vitamin A deficiency,y
+h1-089,agent,soil water,y
+h1-091,agent,agricultural lifestyle,y
+h1-092,agent,Promoting commercialisation of livestock,y
+h1-093,agent,Temperature,y
+h1-094,agent,704 kilograms per hectare,y
+h1-099,agent,smaller particles,y
+h1-101,agent,8%,y
+h1-102,agent,national forest inventory,y
+h1-109,agent,vector management,y
+h1-114,agent,decision making,y
+h1-115,agent,facilitates the selection of stable cultivars,y
+h1-116,agent,boniato,y
+h1-125,agent,premium payments,y
+h1-127,agent,Rajasthan,y
+h1-136,agent,corm and roots,y
+h1-138,agent,5–20%,y
+h1-141,agent,newly abundant vegetation,y
+h1-142,agent,negligible fat,y
+h1-144,agent,soil moisture and vegetation cover,n
+h1-148,agent,developing indices,y
+h2-105,agent,International Food Policy Research Institute (IFPRI),n
+h2-129,agent,UNANSWERABLE,n
+h2-142,agent,unusually long pods,y
+h2-148,agent,Uganda,n
+h2-170,agent,Iowa,y
+h2-228,agent,Africa,y
+h2-241,agent,Indian subcontinent,n
+h2-266,agent,drought conditions,y
+h2-267,agent,Ethiopia,n
+h2-279,agent,"Extreme weather events, economic shocks, and high levels of domestic food inflation.",y
+h2-282,agent,Corn,n
+h2-373,agent,Somalia,n
+h2-382,agent,High rainfall seasons,y
+h2-444,agent,DLIS custom GIS,n
+h2-490,agent,timely sowing,n
+h2-568,agent,UNANSWERABLE,n
+h2-667,agent,Rising temperatures,y
+r2-h2-027,agent,sub-Saharan Africa,y
+r2-h2-028,agent,World Bank Group,n
+r2-h2-036,agent,water efficiency,n
+r2-h2-112,agent,Maize,n
+r2-h2-129,agent,Maize,n
+r2-h2-156,agent,Uganda,n
+r2-h2-185,agent,CIMMYT,y
+r2-h2-235,agent,Bolivia,y
+r2-h2-359,agent,Maize weevil,n
+r2-h2-364,agent,UNANSWERABLE,n
+r2-h2-486,agent,Senegal to Ethiopia,y
+r2-h2-511,agent,Corn,n
+r2-h2-749,agent,shade-grown coffee,y
+r2-h2-751,agent,proper pruning,y
+r2-h2-792,agent,swarm,n
+r2-h2-824,agent,Australia,y
+r2-h2-825,agent,UNANSWERABLE,n
+h3-183,agent,UNANSWERABLE,n
+r3-h2-011,agent,horizontal wind shear,y
+r3-h2-107,agent,UNANSWERABLE,n
+r3-h2-108,agent,Djibouti,y
+r3-h2-184,agent,Locust plague,n
+r3-h2-227,agent,100%,y
+r3-h2-236,agent,UNANSWERABLE,n
+r3-h2-247,agent,Uganda,n
+r3-h2-288,agent,Ethiopia,n
+r3-h2-313,agent,UNANSWERABLE,n
+r3-h2-339,agent,Senegal,y
+r3-h2-408,agent,South Africa,y
+r3-h2-414,agent,UNANSWERABLE,n
+r3-h2-419,agent,UNANSWERABLE,n
+r3-h2-533,agent,TTKSK,y
+r3-h2-536,agent,Yemen,y
+r3-h2-546,agent,floods,y
+r3-h2-583,agent,Madden–Julian oscillation,n
+r3-h2-595,agent,South America,y
+r3-h2-685,agent,decreases in mean precipitation,n
+r3-h2-699,agent,UNANSWERABLE,n
+r3-h2-760,agent,Fall armyworm,y
+ind-01,vector,66,y
+ind-02,vector,UNANSWERABLE,n
+ind-03,vector,UNANSWERABLE,n
+ind-04,vector,UN,n
+ind-05,vector,Maize,n
+ind-06,vector,"causes damage to the flower buds, flowers, and pods of the plant",n
+ind-07,vector,UNANSWERABLE,n
+ind-08,vector,Andhra Pradesh,y
+ind-09,vector,UNFCCC UN Framework Convention on Climate Change,n
+ind-10,vector,Karamoja,n
+ind-11,vector,Papua New Guinea,n
+ind-12,vector,Al-Fashir,y
+ind-13,vector,Juba and Shabelle,y
+ind-14,vector,UNANSWERABLE,n
+ind-15,vector,UNANSWERABLE,n
+ind-16,vector,Sorghum,y
+ind-17,vector,Rice yellow mottle virus,y
+ind-18,vector,Ipomovirus,y
+ind-19,vector,UNANSWERABLE,n
+ind-20,vector,UNANSWERABLE,n
+ind-21,vector,UNANSWERABLE,n
+ind-22,vector,1922,n
+ind-01,graph,66,y
+ind-02,graph,UNANSWERABLE,n
+ind-03,graph,UNANSWERABLE,n
+ind-04,graph,US Geological Survey,y
+ind-05,graph,Maize (corn),n
+ind-06,graph,causes damage to pods and flowers,n
+ind-07,graph,UNANSWERABLE,n
+ind-08,graph,Andhra Pradesh,y
+ind-09,graph,UNANSWERABLE,n
+ind-10,graph,Bulambuli district,y
+ind-11,graph,Papua New Guinea,n
+ind-12,graph,Al-Fashir,y
+ind-13,graph,UNJ and Shebelle,n
+ind-14,graph,Somali Civil War,y
+ind-15,graph,shifting agriculture,n
+ind-16,graph,Sorghum,y
+ind-17,graph,UNANSWERABLE,n
+ind-18,graph,Ipomovirus,y
+ind-19,graph,intense storms,n
+ind-20,graph,UNANSWERABLE,n
+ind-21,graph,UNANSWERABLE,n
+ind-22,graph,1955,y
+ind-01,agent,66,y
+ind-02,agent,Hans Rudolf Herren,y
+ind-03,agent,UNANSWERABLE,n
+ind-04,agent,USAID,n
+ind-05,agent,teosinte,y
+ind-06,agent,causes webbing together infested pods and flowers,y
+ind-07,agent,UNANSWERABLE,n
+ind-08,agent,Andhra Pradesh,y
+ind-09,agent,UNANSWERABLE,n
+ind-10,agent,Bulambuli,y
+ind-11,agent,Papua New Guinea,n
+ind-12,agent,Al-Fashir,y
+ind-13,agent,Juba and Gedo,n
+ind-14,agent,Somali Civil War,y
+ind-15,agent,UNANSWERABLE,n
+ind-16,agent,Sorghum,y
+ind-17,agent,UNANSWERABLE,n
+ind-18,agent,Ipomovirus,y
+ind-19,agent,UNANSWERABLE,n
+ind-20,agent,poroto,y
+ind-21,agent,27 to 43%,y
+ind-22,agent,1922,n
