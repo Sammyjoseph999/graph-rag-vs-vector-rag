@@ -1,5 +1,5 @@
 """Quick automatic scoring. The final evaluation uses an LLM judge checked
-against hand labels (part C); this loose match is for development only."""
+against the reference labels (part C); this loose match is for development only."""
 
 from __future__ import annotations
 

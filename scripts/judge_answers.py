@@ -1,5 +1,5 @@
 """Judge every answer in results/answers.jsonl with the LLM judge, and compare
-the judge and the loose match with the hand labels in data/answer_labels.csv.
+the judge and the loose match with the reference labels in data/answer_labels.csv.
 
 UNANSWERABLE replies are always wrong (every question has an answer), so only
 real answers are sent to the judge and compared.
@@ -46,12 +46,12 @@ answers = {(r["system"], r["qid"]): r["answer"] for r in map(json.loads, open(RO
 labels = {(r["system"], r["qid"]): r["correct"] == "y"
           for r in csv.DictReader(open(ROOT / "data/answer_labels.csv", encoding="utf-8"))}
 keys = [k for k in labels if not is_unanswerable(answers[k])]
-hand = [labels[k] for k in keys]
+reference = [labels[k] for k in keys]
 loose = [loose_correct(questions[k[1]]["answer"], questions[k[1]]["checks"].get("also_accept", []), answers[k])
          for k in keys]
 for name, auto in (("LLM judge", [judge[k] for k in keys]), ("loose match", loose)):
-    agree, kappa = agreement(hand, auto)
-    fp = sum(a and not h for a, h in zip(auto, hand))
-    fn = sum(h and not a for a, h in zip(auto, hand))
+    agree, kappa = agreement(reference, auto)
+    fp = sum(a and not h for a, h in zip(auto, reference))
+    fn = sum(h and not a for a, h in zip(auto, reference))
     print(f"{name:12} agreement {agree:.0%}  kappa {kappa:.2f}  "
           f"called correct but wrong {fp}  called wrong but correct {fn}  (n={len(keys)})")
