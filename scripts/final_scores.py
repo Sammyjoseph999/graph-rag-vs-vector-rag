@@ -1,4 +1,4 @@
-"""Accuracy from the hand labels (data/answer_labels.csv), by system and question
+"""Accuracy from the reference labels (data/answer_labels.csv), by system and question
 set, with 95% Wilson intervals; writes results/final_scores.csv."""
 
 import csv

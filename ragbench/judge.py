@@ -1,4 +1,4 @@
-"""An LLM judge for answers, and agreement statistics against hand labels."""
+"""An LLM judge for answers, and agreement statistics against the reference labels."""
 
 from __future__ import annotations
 

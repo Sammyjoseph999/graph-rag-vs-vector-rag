@@ -26,22 +26,24 @@ The same answering model (Qwen2.5-7B-Instruct, 4-bit, run locally with MLX) behi
 | Model calls per question | 1.0 | 1.0 | 6.4 |
 | Tokens per question | 1,120 | 1,328 | 2,521 |
 
-Scores are from hand labels of every answer ([data/answer_labels.csv](data/answer_labels.csv)).
+Scores use reference labels for every answer ([data/answer_labels.csv](data/answer_labels.csv)). The labels were made with a language model's help, not by human annotators (see [Checking the scoring](#checking-the-scoring)).
 
 - **The knowledge graph's big multi-step lead mostly came from how the questions were made.** On multi-step questions drafted from paths in the graph, it got 15 of 28 right against 5 for vector search. Those questions have their linking fact in the graph by construction. On 22 two-step questions written from pairs of passages without using the graph, it got 9 against 7, and was right on only 4 questions that vector search missed (2 the other way).
 - **The agent did best on questions not drawn from the graph**, 12 of 22. Half of those (6) came after a rewritten search that named the thing found in the first passage, such as "What share of Ecuador's land is at risk from desertification?" once the first search had shown the country was Ecuador. On the graph-drafted questions, whose descriptions are often odd paraphrases of extracted facts, its rewrites rarely helped. It costs about six model calls and twice the tokens per question.
 - **On single-step questions the three are close**, within each other's uncertainty ranges. The graph is weakest: it sometimes links the question to common words ("industry", "range") whose passages crowd out the right one.
 - **All three fail on most two-step questions.** 6 of the 22 graph-free questions were answered by none of them. Vector search often found one passage and answered UNANSWERABLE, or answered with the bridging entity instead of the fact asked about ("Papua New Guinea" for "which crop").
 
-**Limits.** 22 to 28 questions per multi-step set gives 95% intervals about ±18 points, so only the drop in the graph's lead and the size of the gaps on graph-drafted questions are clear; the order on graph-free questions is not. One run per question, one small local model, and no tuning of any system. The graph was built by the same 7B model, so its facts contain extraction errors. The corpus is general encyclopaedia text, not local technical reports (see Data).
+**Limits.** The labels and question reviews were not made by human annotators. 22 to 28 questions per multi-step set gives 95% intervals about ±18 points, so only the drop in the graph's lead and the size of the gaps on graph-drafted questions are clear; the order on graph-free questions is not. One run per question, one small local model, and no tuning of any system. The graph was built by the same 7B model, so its facts contain extraction errors. The corpus is general encyclopaedia text, not local technical reports (see Data).
 
 ### Checking the scoring
 
-Every answer was labelled by hand. An LLM judge (the same 7B model, [ragbench/judge.py](ragbench/judge.py)) agreed with the labels on 98% of the 291 real answers (Cohen's kappa 0.94), and a loose string match on 97% (kappa 0.91). Neither marked a wrong answer correct; both missed paraphrases such as "DIMBOA" for its full chemical name. Either can score future runs; [scripts/judge_answers.py](scripts/judge_answers.py) reproduces the comparison.
+**Correction, December 2026.** Earlier versions of this README said every answer was labelled by hand. That was wrong. The answer labels, and the question reviews described below, were made with a language model's help and have not been checked by an independent person. The scores are only as good as those labels.
+
+A separate LLM judge (the same 7B model, [ragbench/judge.py](ragbench/judge.py)) agreed with the labels on 98% of the 291 real answers (Cohen's kappa 0.94), and a loose string match on 97% (kappa 0.91). Neither marked an answer correct that the labels call wrong; both missed paraphrases such as "DIMBOA" for its full chemical name. This shows that automatic ways of scoring agree with each other, not that they agree with a person. Labelling a sample blind by a person is the missing check; [scripts/judge_answers.py](scripts/judge_answers.py) reproduces the comparison.
 
 ## How the questions were made
 
-Questions were drafted by the model from 1-, 2- and 3-step paths through the knowledge graph, filtered by rule-based and model-run checks, then every remaining question was reviewed against its passages ([data/question_review.csv](data/question_review.csv)). 98 survived, in [data/benchmark.jsonl](data/benchmark.jsonl): 70 single-step, 27 two-step and 1 three-step.
+Questions were drafted by the model from 1-, 2- and 3-step paths through the knowledge graph, filtered by rule-based and model-run checks, then every remaining question was reviewed against its passages, again with a language model's help ([data/question_review.csv](data/question_review.csv)). 98 survived, in [data/benchmark.jsonl](data/benchmark.jsonl): 70 single-step, 27 two-step and 1 three-step.
 
 Only 138 of 3,216 drafts passed every check. The most common failure (2,249 drafts) was a multi-step question that named the linking fact it was supposed to hide, which turns it into a single lookup. Some kept questions are still wrong, because the graph sometimes joins two unrelated facts that share a name.
 
@@ -93,7 +95,7 @@ python scripts/build_questions.py all            # facts, graph, draft and check
 python scripts/apply_review.py                    # reviewed questions -> data/benchmark.jsonl
 python scripts/run_systems.py                     # all three systems -> results/answers.jsonl
 python scripts/run_systems.py --questions data/independent_questions.jsonl
-python scripts/judge_answers.py                   # LLM judge vs hand labels
+python scripts/judge_answers.py                   # LLM judge vs reference labels
 python scripts/final_scores.py                    # results/final_scores.csv
 pytest -q
 ```
@@ -110,7 +112,7 @@ pytest -q
 | `ragbench/review.py` | Applies the per-question review verdicts |
 | `ragbench/systems.py` | The three answering systems |
 | `ragbench/score.py` | Loose answer match and supporting-passage recall |
-| `ragbench/judge.py` | LLM judge and agreement with hand labels (Cohen's kappa) |
+| `ragbench/judge.py` | LLM judge and agreement with the reference labels (Cohen's kappa) |
 | `notebook.ipynb` | Results and charts, from the saved files only |
 
 ## License
